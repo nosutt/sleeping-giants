@@ -951,8 +951,8 @@ function drawValley(dt,c,mv,tall,menu,sh){
   if(G.wr&&G.wr.t>.45){const k=ss(.45,.8,G.wr.t);mole.rotation.order='YXZ';mole.rotation.set(k*1.5,GIANTS[G.wr.i].g.rotation.y+Math.PI,mv?Math.sin(G.wr.t*22)*.22*k:0);mole.scale.set(1+.12*k,1,1-.35*k)}
   // camera
   cam.fov=tall?62:52;const D=menu?13.5:V.glide?13:V.air?12:9.5;let cy=V.cy,cp=V.cp;if(menu){cy=Math.PI+Math.sin(c*.12)*.14;cp=.12}
-  const fx=V.x+(menu&&!tall?0:0),fy=V.y+(menu?(tall?2.4:2.2):1.7),cx=fx+Math.sin(cy)*Math.cos(cp)*D,cz=V.z+Math.cos(cy)*Math.cos(cp)*D;let yy=fy+Math.sin(cp)*D;yy=Math.max(yy,land3(cx,cz)+1.1);
-  const k=first||G.cut&&G.cut.t<1.1?1:ease(dt,9);cpos.x=lerp(cpos.x,cx,k);cpos.z=lerp(cpos.z,cz,k);cpos.y=lerp(cpos.y,yy,first||k===1?1:ease(dt,6));clook.lerp(v3.set(fx-(menu?Math.sin(cy)*30:0),fy+(menu?(tall?2.6:2):.4),V.z-(menu?Math.cos(cy)*30:0)),k===1?1:ease(dt,14));
+  const up=menu?0:Math.max(0,.1-cp);cp=Math.max(cp,.03-up*.1);const fx=V.x+(menu&&!tall?0:0),fy=V.y+(menu?(tall?2.4:2.2):1.7),cx=fx+Math.sin(cy)*Math.cos(cp)*D,cz=V.z+Math.cos(cy)*Math.cos(cp)*D;let yy=fy+Math.sin(cp)*D;yy=Math.max(yy,land3(cx,cz)+1.1);
+  const k=first||G.cut&&G.cut.t<1.1?1:ease(dt,9);cpos.x=lerp(cpos.x,cx,k);cpos.z=lerp(cpos.z,cz,k);cpos.y=lerp(cpos.y,yy,first||k===1?1:ease(dt,6));clook.lerp(v3.set(fx-(menu?Math.sin(cy)*30:0),fy+(menu?(tall?2.6:2):.4+up*D*1.15),V.z-(menu?Math.cos(cy)*30:0)),k===1?1:ease(dt,14));
   cam.position.set(cpos.x+rnd(-sh,sh),cpos.y+rnd(-sh,sh),cpos.z);cam.updateProjectionMatrix();cam.lookAt(clook);dome.position.copy(cam.position);dome.position.y=0;
   if((sowT-=dt)<=0){sowT=.12;sow(V.x-Math.sin(cy)*12,V.z-Math.cos(cy)*12)}
   steam.forEach((q,i)=>{const f=((mv?c*.3:0)+i/4)%1;q.position.set(-2.6+Math.sin(f*5+i)*.2,1.7+f*1.6,4.4);q.scale.setScalar(.4+f*1.1);q.material.opacity=.3*Math.sin(f*Math.PI)});
@@ -1025,7 +1025,7 @@ let sid=null,sx=0,sy=0,lid=null,lx=0,ly=0;const cv=$('cv');
 cv.addEventListener('pointerdown',e=>{if(G.mode==='menu'||G.mode==='shop')return;$('opts').hidden=true;tapS={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(G.place==='valley'&&(e.pointerType==='mouse'||e.clientX>wd*.5)){if(lid===null){lid=e.pointerId;lx=e.clientX;ly=e.clientY}return}
   if(sid!==null)return;sid=e.pointerId;sx=e.clientX;sy=e.clientY;$('stick').hidden=false;$('stick').style.left=sx+'px';$('stick').style.top=sy+'px';$('knob').style.transform=''});
-cv.addEventListener('pointermove',e=>{if(e.pointerId===lid){const k=e.pointerType==='mouse'?.005:.0075;V.cy-=(e.clientX-lx)*k;V.cp=clamp(V.cp+(e.clientY-ly)*k*.8,-.25,1.25);lx=e.clientX;ly=e.clientY;V.free=1.6;return}
+cv.addEventListener('pointermove',e=>{if(e.pointerId===lid){const k=e.pointerType==='mouse'?.005:.0075;V.cy-=(e.clientX-lx)*k;V.cp=clamp(V.cp+(e.clientY-ly)*k*.8,-.6,1.25);lx=e.clientX;ly=e.clientY;V.free=1.6;return}
   if(e.pointerId!==sid)return;let x=e.clientX-sx,y=e.clientY-sy,d=Math.hypot(x,y),k=d>50?50/d:1;x*=k;y*=k;$('knob').style.transform=`translate(${x}px,${y}px)`;inp.x=d<7?0:x/50;inp.z=d<7?0:y/50});
 const drop=e=>{if(e.type==='pointerup'&&tapS&&tapS.id===e.pointerId&&performance.now()-tapS.t<260&&Math.hypot(e.clientX-tapS.x,e.clientY-tapS.y)<12&&G.place==='mouth'){tapThrow(e.clientX,e.clientY)}if(e.pointerId===lid)lid=null;if(e.pointerId!==sid)return;sid=null;inp.x=inp.z=0;$('stick').hidden=true};
 for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,drop);
