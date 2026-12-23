@@ -323,7 +323,7 @@ function buddyStep(dt){
       if(helpT<=0){const j=helpJ,y=H(j.x,j.z)+1;j.done=true;j.g.visible=false;j.t.m.material=cleanM;burst(j.t.x*.94,y+.5,j.t.z*.94,0xffffff,12);gain(j.v,j.t.x*.92,y+.6,j.t.z*.92);say('Button dug one out!',1.8);helpJ=null;helpT=11}}
     gy=H(buddy.position.x,buddy.position.z)}
   else{if(buddy.parent!==valleyG){valleyG.add(buddy);buddy.position.set(V.x,V.y,V.z)}
-    tx=V.x-Math.sin(G.ang)*.1+Math.cos(G.ang)*1.9;tz=V.z-Math.cos(G.ang)*.1-Math.sin(G.ang)*1.9;
+    tx=V.x-Math.sin(G.ang)*5.5+Math.cos(G.ang)*1.5;tz=V.z-Math.cos(G.ang)*5.5-Math.sin(G.ang)*1.5;
     const d=Math.hypot(tx-buddy.position.x,tz-buddy.position.z);sp=Math.max(10,d*2);if(d>30||V.air&&V.glide){buddy.position.set(tx,V.air?V.y-1:land3(tx,tz),tz)}gy=V.air&&V.glide?V.y-1.6:land3(buddy.position.x,buddy.position.z)}
   const dx=tx-buddy.position.x,dz=tz-buddy.position.z,d=Math.hypot(dx,dz),k=Math.min(1,sp*dt/(d||1));
   if(d<=.25&&!inMouth)buddy.rotation.y=Math.atan2(cam.position.x-buddy.position.x,cam.position.z-buddy.position.z);
@@ -1052,7 +1052,7 @@ function drawValley(dt,c,mv,tall,menu,sh){
   if(V.glide){glider.position.set(V.x,V.y+2.28+(mv?Math.sin(c*5)*.03:0),V.z);glider.rotation.set(0,mole.rotation.y,mole.rotation.z,'YXZ');glider.scale.setScalar(1+.07*save.wing)}
   if(G.wr&&G.wr.t>.45){const k=ss(.45,.8,G.wr.t);mole.rotation.order='YXZ';mole.rotation.set(k*1.5,GIANTS[G.wr.i].g.rotation.y+Math.PI,mv?Math.sin(G.wr.t*22)*.22*k:0);const slip=1-.6*ss(1,1.75,G.wr.t);mole.scale.set((1+.12*k)*slip,slip,(1-.35*k)*slip)}
   // camera
-  cam.fov=tall?62:52;const D=menu?13.5:V.glide?13:V.air?12:9.5;let cy=V.cy,cp=V.cp;if(menu){cy=Math.PI+Math.sin(c*.12)*.14;cp=.12}
+  cam.fov=tall?62:52;const D=menu?13.5:V.glide?13:save.freed?17:V.air?12:9.5;let cy=V.cy,cp=V.cp;if(menu){cy=Math.PI+Math.sin(c*.12)*.14;cp=.12}
   const up=menu?0:Math.max(0,.1-cp);cp=Math.max(cp,.03-up*.1);const fx=V.x+(menu&&!tall?0:0),fy=V.y+(menu?(tall?2.4:2.2):1.7),cx=fx+Math.sin(cy)*Math.cos(cp)*D,cz=V.z+Math.cos(cy)*Math.cos(cp)*D;let yy=fy+Math.sin(cp)*D;yy=Math.max(yy,land3(cx,cz)+1.1);
   const k=first||G.cut&&G.cut.t<1.1?1:ease(dt,9);cpos.x=lerp(cpos.x,cx,k);cpos.z=lerp(cpos.z,cz,k);cpos.y=lerp(cpos.y,yy,first||k===1?1:ease(dt,6));clook.lerp(v3.set(fx-(menu?Math.sin(cy)*30:0),fy+(menu?(tall?2.6:2):.4+up*D*1.15),V.z-(menu?Math.cos(cy)*30:0)),k===1?1:ease(dt,14));
   cam.position.set(cpos.x+rnd(-sh,sh),cpos.y+rnd(-sh,sh),cpos.z);cam.updateProjectionMatrix();cam.lookAt(clook);dome.position.copy(cam.position);dome.position.y=0;
