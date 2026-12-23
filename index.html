@@ -837,7 +837,7 @@ function leaveMouth(how){
 }
 
 // ---------- mole names: one rhyming family per game ----------
-const NAMES=[['Pudge','Fudge','Smudge','Nudge','Budge','Trudge','Sludge','Grudge'],['Nibs','Dibs','Bibs','Squibs','Fibs','Ribs','Cribs','Gibs']];
+const NAMES=[['Pudge','Fudge','Smudge','Nudge','Budge','Trudge','Sludge','Grudge'],['Nibs','Bib','Vib','Mib','Cib','Kib','Xib','Zib','Lib','Jib','Hib','Gib','Fib','Dib','Sib','Pib','Yib','Tib','Rib','Wib','Qib','Plib','Gribs','Glibs','Dribs','Dwibs','Slibs','Swibs','Stibs','Shlibs','Thibs','Snibs','Chibs','Flibs','Fwibs','Cribs','Blibs','Clibs','Squibs','Bob']];
 if(!save.v){save.v=2;save.hp=100;store()}
 if(save.fam===undefined){save.fam=Math.random()<.5?0:1;store()}
 const moleName=i=>{const l=NAMES[save.fam],k=Math.floor(i/l.length);return l[i%l.length]+['',' II',' III',' IV',' V'][Math.min(k,4)]};
