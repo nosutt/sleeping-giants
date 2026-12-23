@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #pin{position:absolute;top:-6px;bottom:-6px;width:8px;margin-left:-4px;border-radius:4px;background:var(--ink)}
 .tag{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:14px;line-height:1.15;text-align:center;text-shadow:0 1px 0 var(--deep),0 0 8px var(--deep)}
 .tag b{display:block;font-size:15px}.tag.shop b{color:var(--gold)}
-#jaws{position:fixed;left:-25%;right:-25%;top:-6%;height:128%;visibility:hidden;pointer-events:none;background:radial-gradient(120% 100% at 50% 0,#05010a 55%,#1c0612 80%,#5a1832);border-radius:0 0 50% 50%/0 0 22% 22%;box-shadow:0 0 0 6px #7a2848,0 18px 50px 30px #0b0208ee}
+#jaws{position:fixed;left:0;right:0;top:0;height:150%;z-index:50;visibility:hidden;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20150%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20fill%3D%27%2307010a%27%20stroke%3D%27%237a2848%27%20stroke-width%3D%271%27%20d%3D%27M-2%20-2H102%20L100%20136.0%20L95%20131.4%20L90%20127.4%20L85%20123.8%20L80%20120.6%20L75%20118.0%20L70%20115.8%20L65%20114.2%20L60%20113.0%20L55%20112.2%20L50%20112.0%20L45%20112.2%20L40%20113.0%20L35%20114.2%20L30%20115.8%20L25%20118.0%20L20%20120.6%20L15%20123.8%20L10%20127.4%20L5%20131.4%20L0%20136.0Z%27/%3E%3C/svg%3E") center/100% 100% no-repeat}
 #earT{position:fixed;left:20px;right:20px;top:14px;max-width:420px;margin:auto;text-align:center;font-size:15px;pointer-events:none;text-shadow:0 2px 0 var(--deep)}
 #earT div{height:18px;margin-top:4px;background:var(--deep);border-radius:9px;overflow:hidden}
 #earT i{display:block;height:100%}
@@ -578,13 +578,13 @@ function hopping(dt){
 // ---------- not fast enough: the mouth closes, and you come out the other end ----------
 const poo=new T.Group();valleyG.add(poo);poo.visible=false;{const m=mat(0x7a4a2a,{roughness:.55});for(const[r,y]of[[1.15,.2],[.82,.72],[.5,1.15]])ball(r,m,poo,0,y,0).scale.y=.55;ball(.2,m,poo,.1,1.45,0)}
 function swallowed(why){
-  if(G.mode==='closing')return;G.mode='closing';G.close={t:0,why,done:false};G.rope=G.hop=null;G.hold=false;for(const i of['act','swing','prog','acidm','wakeB','stick'])$(i).hidden=true;sid=null;inp.x=inp.z=0;say(why,2);snd.tone(140,1.6,'sawtooth',.5,35)}
+  if(G.mode==='closing')return;G.mode='closing';G.close={t:0,why,done:false};G.roll=null;G.rope=G.hop=null;G.hold=false;for(const i of['act','swing','prog','acidm','wakeB','stick'])$(i).hidden=true;sid=null;inp.x=inp.z=0;say(why,2);snd.tone(140,1.6,'sawtooth',.5,35)}
 function closing(dt){
-  const c=G.close;c.t+=dt;const k=ss(0,1.25,c.t),j=$('jaws');j.style.visibility='visible';j.style.transform=`translateY(${(k-1)*100}%)`;j.style.opacity=c.t>2.2?1-ss(2.2,3.2,c.t):1;
-  if(c.t>1.9&&!c.done){c.done=true;const g=giant();G.bag.length=Math.min(G.bag.length,G.bag0);save.night++;save.done=[];store();
+  const c=G.close;c.t+=dt;const k=ss(0,3.8,c.t),j=$('jaws');j.style.visibility='visible';j.style.transform=`translateY(${(k-1)*96}%)`;j.style.opacity=c.t>4.8?1-ss(4.8,5.8,c.t):1;
+  if(c.t>4.4&&!c.done){c.done=true;const g=giant();G.bag.length=Math.min(G.bag.length,G.bag0);save.night++;save.done=[];store();
     let p=toWorld(g,0,0,g.a.cz-g.a.rz-9);if(Math.hypot(p[0],p[2])>200)p=toWorld(g,g.a.cx+g.a.rx+10,0,g.a.cz);
     G.place='valley';G.wake=0;Object.assign(V,{x:p[0],z:p[2],y:land3(p[0],p[2]),vx:0,vy:0,vz:0,air:false,glide:false,cling:false,cp:.3,cy:g.r+Math.PI,free:2});G.ang=g.r+Math.PI;first=true;poo.visible=true;poo.position.set(p[0]+1.6,V.y,p[2]+.8);$('msg').textContent=''}
-  if(c.t>3.2){j.style.visibility='hidden';G.close=null;G.mode='play';$('act').hidden=false;say(`You wake behind ${giant().name}. It's night ${save.night}. Don't ask how. Tonight's loot is gone.`,5)}
+  if(c.t>5.8){j.style.visibility='hidden';G.close=null;G.mode='play';$('act').hidden=false;say(`You wake behind ${giant().name}. It's night ${save.night}. Don't ask how. Tonight's loot is gone.`,5)}
 }
 
 // ---------- the ear: a 3D cut-away canal, drawn from Noah's sketch, with real falling and sticky walls ----------
@@ -698,7 +698,7 @@ function wriggling(dt){const w=G.wr;w.t+=dt;const p=new T.Vector3();if(w.t<.6){c
 function enter(i){
   if(save.done.includes(i)){say(GIANTS[i].name+' already had a visit tonight.',2);return}
   if(cleared(i)){say(GIANTS[i].name+' is picked clean.',2);return}
-  snd.tone(180,.5,'sine',.35,70);cut(()=>{G.wr=null;mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);G.gi=i;G.place='mouth';build();Object.assign(G,{x:0,z:5.2,vx:0,vz:0,ang:Math.PI,base:0,noise:0,heat:0,t:0,cur:null,swing:null,lock:null,gulp:rnd(...TUNE.gulpEvery),warned:false,danger:false,pull:0,water:0,wake:0,shake:0,acid:0,acidT:0,dived:false,flossed:false,fs:0,fend:1,flast:0,raft:null,wade:false,bag0:G.bag.length,py:undefined,rope:null,hop:null,tilt:0,rollT:undefined,rollSay:0,dreamT:undefined,dreamSay:0,jawY:8});poo.visible=false;
+  snd.tone(180,.5,'sine',.35,70);cut(()=>{G.wr=null;G.roll=null;mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);G.gi=i;G.place='mouth';build();Object.assign(G,{x:0,z:5.2,vx:0,vz:0,ang:Math.PI,base:0,noise:0,heat:0,t:0,cur:null,swing:null,lock:null,gulp:rnd(...TUNE.gulpEvery),warned:false,danger:false,pull:0,water:0,wake:0,shake:0,acid:0,acidT:0,dived:false,flossed:false,fs:0,fend:1,flast:0,raft:null,wade:false,bag0:G.bag.length,py:undefined,rope:null,hop:null,tilt:0,rollT:undefined,rollSay:0,dreamT:undefined,dreamSay:0,jawY:8});poo.visible=false;
     if(giant().hard)G.gulp*=.6;
     G.night=Math.max(giant().hard?48:56,giant().sleep-(save.night-1)*TUNE.nightStep);look.set(0,0,0);mole.rotation.y=Math.PI;
     say(save.seen?giant().name+'. '+(giant().gold>3?'So much gold.':'Shhh.'):'Drill and floss out the treasure. Pull the gold teeth. Quietly!',3.5);save.seen=1})
@@ -767,6 +767,7 @@ function press(){
   if(G.mode!=='play')return;
   if(G.place==='belly'){const c=G.cur;if(c&&!G.air)return;if(G.air){G.glide=!G.glide;snd.tone(G.glide?260:200,.2,'triangle',.25,G.glide?480:120)}else{G.air=true;G.vy=G.forest?8.4:9.6;if(G.cling){G.vx=-G.x*.3;G.vz=-G.z*.3;G.cling=false}G.y+=.05;snd.tone(260,.15,'triangle',.25,420)}return}
   if(G.place==='ear'){earJump();return}
+  if(G.place==='mouth'&&G.roll){rollPress();return}
   if(G.place==='valley'){const c=V.ctx;if(c==='shop')openShop();else if(c==='jar'){if(save.cork)freeBuddy();else{snd.tone(200,.2,'sine',.3,150);say(`“Mmf! Let me out!” The cork is stuck fast. Buy the golden corkscrew from the Night Trader ($${CORK}), or find it in King Snort’s ear.`,6)}}else if(c&&c.enter!==undefined)wriggle(c.enter);else if(c&&c.ear!==undefined&&!V.air)goEar(c.ear);
     else if(V.air){V.glide=!V.glide;V.auto=false;snd.tone(V.glide?260:200,.25,'triangle',.25,V.glide?480:120)}
     else{V.air=true;V.vy=TUNE.jump;if(V.cling){const gx=land3(V.x+1,V.z)-land3(V.x-1,V.z),gz=land3(V.x,V.z+1)-land3(V.x,V.z-1),d=Math.hypot(gx,gz);V.vx=d>.1?-gx/d*9:-Math.sin(G.ang)*6;V.vz=d>.1?-gz/d*9:-Math.cos(G.ang)*6;V.x+=V.vx*.08;V.z+=V.vz*.08;V.y+=.4}V.cling=false;snd.tone(260,.15,'triangle',.25,420);if(G.hint===1){G.hint=2;say('Tap again in the air to open your glider.',3)}}return}
@@ -839,18 +840,65 @@ function drawBelly(dt,c,mv,tall,sh){
 const upper=new T.Group();mouthG.add(upper);upper.visible=false;
 {for(let i=0;i<21;i++){if(i===10)continue;const p=jaw((i+.5)/21),mo=Math.abs(i-10)>=5,m=mesh(toothGeo(mo?1.9:1.65,2.6,mo?2:1.35,mo),toothM,upper,p.x,0,p.z);m.rotation.set(Math.PI,p.a-Math.PI/2,0);ball(1.05,flesh2,upper,p.x,1.35,p.z).scale.set(1,.6,1)}}
 function upsets(dt,anchored){
-  G.tilt??=0;let want=0;
-  if(save.round>=2&&!G.wake){G.rollT??=rnd(9,13);G.rollT-=dt;
-    if(G.rollT<2.4&&!G.rollSay){G.rollSay=1;G.rollDir=Math.random()<.5?-1:1;say('He is rolling over! Lasso something!',2.4);snd.tone(80,1.8,'sine',.5,50)}
-    if(G.rollT<0){want=G.rollDir*.3;if(G.rollT<-5){G.rollT=rnd(13,19);G.rollSay=0}}}
-  G.tilt+=(want-G.tilt)*ease(dt,1.8);
-  if(save.round>=3&&!G.wake){G.dreamT??=rnd(14,18);G.dreamT-=dt;
+  G.tilt=0;
+  if(save.round>=2&&!G.wake&&!G.roll&&G.place==='mouth'){G.rollT??=rnd(7,9);G.rollT-=dt;
+    if(G.rollT<2.4&&!G.rollSay){G.rollSay=1;G.rollDir=Math.random()<.5?-1:1;say('He is rolling over! Get ready to hang on.',2.4);snd.tone(80,1.8,'sine',.5,50)}
+    if(G.rollT<0&&G.gulp>0)startRoll()}
+  if(save.round>=3&&!G.wake&&!G.roll){G.dreamT??=rnd(14,18);G.dreamT-=dt;
     if(G.dreamT<2.6&&!G.dreamSay){G.dreamSay=1;G.bite=0;say('A nightmare! He is chewing. Get off the teeth!',2.6);snd.tone(150,1.2,'sawtooth',.35,300)}
     if(G.dreamT<0){const beat=-G.dreamT/1.35,n=Math.floor(beat),f=beat-n;G.jawY=f<.45?lerp(8,2.9,(f/.45)**3):f<.6?2.9:lerp(2.9,8,(f-.6)/.4);
       if(f>=.45&&G.bite===n){G.bite=n+1;G.shake=.6;snd.tone(95,.2,'square',.5,40);if(jawE(G.x,G.z)>.6&&!G.rope){const v=G.bag.pop();say(v===undefined?'CHOMP!':'CHOMP! You dropped your '+gemKinds[v].n+'.',1.5);G.hop={p:new T.Vector3(G.x,H(G.x,G.z)+.4,G.z),v:new T.Vector3(-G.x*1.1,7,(-1-G.z)*1.1)}}}
       if(n>=4){G.dreamT=rnd(16,24);G.dreamSay=0;G.jawY=8}}
     else G.jawY=8}
   else G.jawY=8;
+}
+
+// the rest of the mouth, only seen as it turns: a palate, a floor underneath and a ring of lips
+const PY=5.5,SPIN=7,IN=.9,shell=new T.Group();mouthG.add(shell);shell.visible=false;
+{const tube=(dir,h)=>{const m=mesh(grid(56,16,(u,v)=>{const a=u*Math.PI,rib=Math.sin(v*22)*.22+Math.sin(a*9)*.1,z=-2.5+v*12;return[Math.cos(a)*(12.4+rib),-1.2+dir*Math.sin(a)*(h+rib),z,mix(dir>0?0xe85a6e:0x8a2a50,0x9a2a50,dir>0?Math.abs(Math.cos(a*7))*.25+ss(.8,1,v)*.5:v).clone()]}),vmat({roughness:.42,side:T.DoubleSide},0xff8a9a,.34),shell);m.castShadow=false};
+  tube(1,13.4);tube(-1,9);
+  const lip=mesh(new T.TorusGeometry(1,.11,12,64),mat(0xb83a68,{roughness:.4}),shell,0,-1.2,9.6);lip.scale.set(12.9,13.8,12)}
+const roofY=x=>-2+13.4*Math.sqrt(Math.max(.05,1-(x/12.4)**2)),UPY=7.6;
+function anchors(){const a=[{x:0,y:8.2,z:-5.6}];for(let i=1;i<21;i+=2){const p=jaw((i+.5)/21);if(p.z<-2)continue;a.push({x:p.x*.93,y:H(p.x,p.z)+1.7,z:p.z*.93},{x:p.x*.93,y:UPY-2,z:p.z*.93})}return a}
+function nearest(p){let best,d=1e9;for(const a of anchors()){const q=Math.hypot(a.x-p.x,a.y-p.y,(a.z-p.z)*.6);if(q<d){d=q;best=a}}return best}
+function grab(a){const r=G.roll,p=r.p;r.a=a;r.len=clamp(Math.hypot(a.x-p.x,a.y-p.y),1,9);snd.tone(520,.15,'square',.25,300)}
+function startRoll(){
+  const held=G.rope,p={x:held?held.p.x:G.x,y:(held?held.p.y:ground(G.x,G.z))+.8,z:held?held.p.z:G.z};
+  G.roll={t:0,th:0,dir:G.rollDir||1,p,vx:0,vy:0,a:null,n:[0,1],lost:false,face:0};G.rope=G.hop=null;G.swing=G.lock=null;G.doing=null;G.hold=false;G.cur='roll';
+  if(held)grab(held.uv?{x:0,y:8.2,z:-5.6}:nearest(p));say(held?'Hold on tight!':'Here he goes! Tap to hang on to a tooth.',3);snd.tone(60,4,'sawtooth',.3,90)}
+function rollPress(){const r=G.roll;if(!r)return;if(r.a){r.a=null;snd.tone(300,.12,'triangle',.2,200)}else grab(nearest(r.p))}
+function rollStep(dt,ix){
+  const r=G.roll,p=r.p;r.t+=dt;r.th=r.dir*Math.PI*2*ss(0,1,(r.t-IN)/SPIN);G.shake=Math.max(G.shake,.06);G.cur='roll';
+  const c=Math.cos(r.th),s=Math.sin(r.th),gx=-24*s,gy=-24*c,rx=c,ry=-s; // down and screen-right, as the mouth sees them
+  const h=Math.min(dt,.05)/4,R0=.8;
+  for(let k=0;k<4;k++){
+    r.vx+=gx*h;r.vy+=gy*h;let hit=null,imp=0;
+    if(r.a){p.z+=(r.a.z-p.z)*ease(h,3);r.len+=(Math.min(r.len,2.2)-r.len)*ease(h,1.6);r.vx+=rx*ix*9*h;r.vy+=ry*ix*9*h;r.vx*=1-.9*h;r.vy*=1-.9*h}
+    else p.z+=(clamp(p.z,4.6,5.6)-p.z)*ease(h,3);
+    p.x+=r.vx*h;p.y+=r.vy*h;
+    if(r.a){const dx=p.x-r.a.x,dy=p.y-r.a.y,d=Math.hypot(dx,dy);if(d>r.len){const nx=dx/d,ny=dy/d,v=r.vx*nx+r.vy*ny;p.x=r.a.x+nx*r.len;p.y=r.a.y+ny*r.len;if(v>0){r.vx-=v*nx;r.vy-=v*ny}}}
+    const push=(nx,ny)=>{const v=r.vx*nx+r.vy*ny;if(v<0){imp=Math.max(imp,-v);r.vx-=v*nx;r.vy-=v*ny}hit=[nx,ny]};
+    if(p.x>8.4){p.x=8.4;push(-1,0)}if(p.x<-8.4){p.x=-8.4;push(1,0)}
+    const fl=H(p.x,p.z)+R0;if(p.y<fl){const e=.2,sl=clamp((H(p.x+e,p.z)-H(p.x-e,p.z))/(2*e),-2,2),l=Math.hypot(sl,1);p.y=fl;push(-sl/l,1/l)}
+    const top=roofY(p.x)-R0;if(p.y>top){const sl=(roofY(p.x+.2)-roofY(p.x-.2))/.4,l=Math.hypot(sl,1);p.y=top;push(sl/l,-1/l)}
+    if(hit){const[nx,ny]=hit;let tx=ny,ty=-nx;if(tx*rx+ty*ry<0){tx=-tx;ty=-ty}const vt=r.vx*tx+r.vy*ty,dv=(ix*8-vt)*ease(h,5);r.vx+=tx*dv;r.vy+=ty*dv;r.n=hit;
+      if(!r.a&&imp>10&&!r.lost&&G.bag.length){r.lost=true;const v=G.bag.pop();say('Oof! You dropped your '+gemKinds[v].n+'.',1.6)}
+      if(imp>7)snd.tone(110,.12,'sine',.4,60)}
+    else{r.vx+=rx*ix*7*h;r.vy+=ry*ix*7*h}
+  }
+  r.face+=((ix?Math.sign(ix)*1.2:0)-r.face)*ease(dt,8);
+  if(r.t>IN*2+SPIN){let x=p.x,z=clamp(p.z,-2,4);const e=jawE(x,z);if(e>.85){x*=.85/e;z*=.85/e}G.x=x;G.z=z;G.py=undefined;G.vx=G.vz=0;G.roll=null;G.cur=null;G.rollT=rnd(13,19);G.rollSay=0;G.gulp=Math.max(G.gulp,6);say('He settled down.',1.6)}
+}
+function drawRoll(dt,tall,sh){
+  const r=G.roll;if(!r){mouthG.rotation.z=0;mouthG.position.set(0,0,0);shell.visible=false;mole.scale.setScalar(1);return}
+  const k=ss(0,IN,r.t)*(1-ss(IN+SPIN,IN*2+SPIN,r.t)),c=Math.cos(r.th),s=Math.sin(r.th),p=r.p;
+  mouthG.rotation.z=r.th;mouthG.position.set(PY*s,PY*(1-c),0);
+  const W=(x,y)=>[x*c-(y-PY)*s,PY+x*s+(y-PY)*c],[wx,wy]=W(p.x,p.y),[nx,ny]=[r.n[0]*c-r.n[1]*s,r.n[0]*s+r.n[1]*c];
+  mole.scale.setScalar(1+.6*k);mole.position.set(wx,wy-.8-.3*k,p.z);mole.rotation.set(0,r.face,r.a?clamp((p.x-r.a.x)*c*-.12,-.6,.6):clamp(-Math.atan2(nx,ny)*.5,-.6,.6));body.rotation.set(0,0,0);if(r.a)armG.forEach(a=>{a.rotation.x=-2.7});
+  shell.visible=k>.05;upper.visible=k>.05;upper.position.y=UPY;uvula.rotation.set(0,0,-r.th);gusts.m.material.opacity=0;breath.forEach(m=>m.material.opacity=0);
+  rope.visible=noose.visible=!!r.a;if(r.a){_a.set(p.x+s*.4,p.y+c*.4,p.z);const d=_v.set(r.a.x,r.a.y,r.a.z).sub(_a),L=d.length();rope.position.copy(_a).addScaledVector(d,.5);rope.scale.set(1,Math.max(.01,L),1);rope.quaternion.setFromUnitVectors(_s.set(0,1,0),d.divideScalar(L||1));noose.position.set(r.a.x,r.a.y,r.a.z);noose.rotation.set(0,0,0);noose.scale.setScalar(1.3)}
+  // swing round to face straight down the mouth, so the turn reads as a turn
+  cam.getWorldDirection(_v);_a.copy(cam.position).addScaledVector(_v,20);_a.lerp(_s.set(0,PY,0),k);cam.position.lerp(_s.set(0,PY+1,tall?36:28),k);cam.fov=lerp(cam.fov,tall?62:52,k);cam.updateProjectionMatrix();cam.lookAt(_a)
 }
 
 // ---------- one step of the game ----------
@@ -907,7 +955,7 @@ function play(dt){
   let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m}if(work||anchored)ix=iz=0;
   const k=ease(dt,9);G.vx+=(ix*sp-G.vx)*k;G.vz+=(iz*sp-G.vz)*k;
   let px=0,pz=0;if(pull&&!anchored){const dx=THROAT.x-G.x,dz=THROAT.z-G.z,d=Math.hypot(dx,dz)||1,f=TUNE.gulpPull+TUNE.gulpPullPerItem*W;px=dx/d*f;pz=dz/d*f}
-  upsets(dt,anchored);if(!belly&&!work&&!G.rope&&!G.hop)px+=G.tilt*19;
+  upsets(dt,anchored);if(G.roll){rollStep(dt,ix);return}if(!belly&&!work&&!G.rope&&!G.hop)px+=G.tilt*19;
   const oz=G.z;if(!belly&&!work&&!G.rope&&!G.hop)pz-=snore()*2.3*(1+.8*hard());
   if(G.rope||G.hop){G.vx=G.vz=0;if(G.rope)roped(dt);else hopping(dt);if(G.mode!=='play')return;if(G.rope&&Math.hypot(inp.x,inp.z)>.1)G.ang=Math.atan2(inp.x,G.rope.uv?inp.z:-1)}else{G.x+=(G.vx+px)*dt;G.z+=(G.vz+pz)*dt;
   if(belly){const e=Math.hypot(G.x,G.z)/BR;if(e>.83){G.x*=.83/e;G.z*=.83/e}}
@@ -965,6 +1013,7 @@ function draw(dt){
   tool.visible=!bigDrill.visible;{const st=body.getObjectByName('star');st.children.forEach((f,i)=>{if(i<10)f.rotation.x=mv?Math.sin(c*6+i*1.9)*.14:0})}
   const br=mv?Math.sin(c*1.5):0,sh=mv?G.shake*.3:0;
   if(out)drawValley(dt,c,mv,tall,menu,sh);else if(inE)drawEar(dt,c,mv,tall,sh);else if(belly||clm)drawBelly(dt,c,mv,tall,sh);else drawInside(dt,c,mv,tall,belly,clm,br,sh);
+  if(P==='mouth'||mouthG.rotation.z)drawRoll(dt,tall,sh);
   cam.up.set(Math.sin(P==='mouth'?G.tilt||0:0),Math.cos(P==='mouth'?G.tilt||0:0),0);if(P==='mouth'&&G.tilt)cam.rotateZ(G.tilt);
   // light
   {const a=mole.rotation.y,x=Math.sin(a),z=Math.cos(a),p=mole.position;
@@ -1040,7 +1089,7 @@ function hud(w,h){
   const wake=G.base+G.noise,j=G.cur;$('base').style.width=Math.min(100,G.base)+'%';$('base').style.background=G.wake?'#ff5a4a':'';$('noise').style.width=Math.min(100-Math.min(100,G.base),G.noise)+'%';
   const o=G.wake?1:clamp(wake/100)**2*.75,k=(1-o)*24-2;$('lid').setAttribute('d',`M2 10Q15 -2 28 10Q15 ${k.toFixed(1)} 2 10Z`);
   put('sleepT',G.wake?'Awake! '+Math.ceil(G.wakeMax-G.wake):wake>80?'Nearly awake':wake>55?'Stirring':wake>30?'Snoring':'Fast asleep');put('who',giant().name);
-  put('act',G.place==='belly'?(j?'Pop':G.air?(G.glide?'Let go':'Glide'):'Jump'):j==='climb2'?(G.rip!==null&&G.rip-G.h<30?'HOLD!':'Tap, tap'):j==='climb'?'Climb out':j==='free'?'Let go':j==='hop'?'Whee!':j==='lasso'?'Lasso!':j==='exit'?(G.wake?'Ride the spit!':'Slip out'):!j?'Explore':j.k==='pull'?(G.swing?'Tap on green':'Pull'):{drill:'Drill',floss:G.lock===j?'Slide side to side':'Floss',dig:'Pop'}[j.k]);
+  put('act',G.place==='belly'?(j?'Pop':G.air?(G.glide?'Let go':'Glide'):'Jump'):j==='climb2'?(G.rip!==null&&G.rip-G.h<30?'HOLD!':'Tap, tap'):j==='climb'?'Climb out':j==='roll'?(G.roll&&G.roll.a?'Let go':'Hang on'):j==='free'?'Let go':j==='hop'?'Whee!':j==='lasso'?'Lasso!':j==='exit'?(G.wake?'Ride the spit!':'Slip out'):!j?'Explore':j.k==='pull'?(G.swing?'Tap on green':'Pull'):{drill:'Drill',floss:G.lock===j?'Slide side to side':'Floss',dig:'Pop'}[j.k]);
   $('act').classList.toggle('off',!j&&G.place!=='belly');$('act').classList.toggle('down',G.hold);
   const am=G.place==='belly'&&G.digest>.03;$('acidm').hidden=!am;
   if(am){const f=clamp(1-G.digest);v3.copy(mole.position);v3.y+=2.3;v3.project(cam);const e=$('acidm');e.style.left=(v3.x+1)/2*w+'px';e.style.top=(1-v3.y)/2*h+'px';e.firstChild.textContent=G.y<G.acid?'In the acid!':G.forest?'Being digested':'Drying off';const b=e.querySelector('i');b.style.width=f*100+'%';b.style.background=f<.35?'#ff5a4a':f<.7?'#ffd052':'#8fd6b0'}
