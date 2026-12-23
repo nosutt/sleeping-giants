@@ -336,7 +336,7 @@ function propModel(key,x,z,s,ry,sink=.15){const d=PROPJ[key],g=new T.Group();g.p
 const face=(o,x=2,z=30)=>Math.atan2(x-o.x,z-o.z);
 {const J=SPOTS.juice,F=SPOTS.find,B_=SPOTS.bunny,A=SPOTS.axo;
  propModel('juice',J.x,J.z,J.s,face(J));propModel('find',F.x,F.z,F.s,face(F),.4);propModel('bunny',B_.x,B_.z,B_.s,face(B_),.25);propModel('axo',A.x,A.z,A.s,face(A),1.2);
- propModel('kitty',GRAVE.x,GRAVE.z,2.5,GR_,.3);
+ propModel('kitty',GRAVE.x,GRAVE.z,2.5,GR_,1.55);
  for(const[o,c,y]of[[J,0xffa04a,7],[F,0xffe0a0,6],[B_,0xff9ab0,4],[A,0x8affc0,4],[GRAVE,0xb8c8ff,8]]){const l=puff(c,.28,true,valleyG);l.position.set(o.x,terr(o.x,o.z)+y,o.z);l.scale.setScalar(9)}}
 
 {const y=terr(0,0);for(const[r,c]of[[4.2,0xff9ec4],[2.8,0xfff0d6],[1.4,0xa8e6d2]]){const m=mesh(new T.TorusGeometry(r,.42,10,40),mat(c,{roughness:1}),valleyG,0,y+.35,0);m.rotation.x=Math.PI/2}
