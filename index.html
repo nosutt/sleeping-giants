@@ -87,7 +87,7 @@ h2{font-weight:900;font-size:34px;line-height:1;margin:0 0 6px}
  <div id="sleepbox"><div class="row"><span id="sleep"><svg id="eye" viewBox="0 0 30 20"><path d="M2 10Q15 -2 28 10Q15 22 2 10Z" fill="#fff3dc"/><circle cx="15" cy="10" r="5" fill="#1a2250"/><path id="lid" d="" fill="#4c8b73"/><path d="M2 10Q15 22 28 10" fill="none" stroke="#0b1026" stroke-width="2"/></svg><span id="sleepT"></span></span><span id="who"></span></div>
  <div class="bar"><div id="base"></div><div id="noise"></div></div></div>
  <div class="row" id="stats"><span id="sT"></span><span id="sG"></span><span id="sP"></span></div>
- <div class="hp"><b>♥</b><div id="hpbar"><i></i></div></div>
+ <div class="hp"><b>♥</b><span id="moleN"></span><div id="hpbar"><i></i></div></div>
 </div>
 <div id="msg" role="status"></div>
 <div id="prog" hidden><i></i></div>
@@ -97,7 +97,7 @@ h2{font-weight:900;font-size:34px;line-height:1;margin:0 0 6px}
 <button id="act" class="off" hidden>Jump</button>
 <button id="wakeB" hidden>Wake him!</button>
 <div id="bhp" hidden><span>Button</span><div><i></i></div></div>
-<div class="sheet" id="deadS" hidden><div class="in"><h2>continue?</h2><button class="go" id="contB">Continue</button></div></div>
+<div class="sheet" id="deadS" hidden><div class="in"><p id="deadN" style="text-align:center;margin:0;font-size:19px;font-weight:900;color:#fff3dc"></p><h2>continue?</h2><button class="go" id="contB">Continue</button></div></div>
 <div id="jaws"></div>
 <div id="fade"></div>
 <div class="sheet" id="roundS" hidden style="background:#0d1430ee;justify-content:center"><div class="in"><h2>The valley is picked clean</h2><p id="roundT"></p><button class="go" id="nextRound">Start the next round</button></div></div>
@@ -110,7 +110,7 @@ h2{font-weight:900;font-size:34px;line-height:1;margin:0 0 6px}
  <button class="go" id="leaveShop">Back to the valley</button><button class="alt" id="sleepB">Sleep until tomorrow night</button>
 </div></div>
 <button id="gear" hidden aria-expanded="false">Options</button>
-<div id="opts" hidden><button id="oM"></button><button id="oS"></button><button id="oG"></button><button id="oZ">Sleep till tomorrow</button><button id="unstick">Unstick me</button><button id="oR"></button></div>
+<div id="opts" hidden><button id="oM"></button><button id="oS"></button><button id="oG"></button><button id="oZ">Sleep till tomorrow</button><button id="oN">New game</button><button id="unstick">Unstick me</button><button id="oR"></button></div>
 
 <script type="module">
 const $=i=>document.getElementById(i);
@@ -814,6 +814,10 @@ function leaveMouth(how){
     say((spat?(g.she?'She':'He')+' spat you sky high! ':'You slipped out quietly. ')+(cash?`$${cash} for clean teeth. `:'')+(cleared(G.gi)?g.name+' is picked clean!':got?'Sell your loot to the Night Trader.':''),5)})
 }
 
+// ---------- mole names: one rhyming family per game ----------
+const NAMES=[['Pudge','Fudge','Smudge','Nudge','Budge','Trudge','Sludge','Grudge'],['Nibs','Dibs','Bibs','Squibs','Fibs','Ribs','Cribs','Gibs']];
+if(save.fam===undefined){save.fam=Math.random()<.5?0:1;store()}
+const moleName=i=>{const l=NAMES[save.fam],k=Math.floor(i/l.length);return l[i%l.length]+['',' II',' III',' IV',' V'][Math.min(k,4)]};
 // ---------- health, and the hill where old moles rest ----------
 let hurtT=0;
 function hurt(n,soft){if(save.hp<=0)return;save.hp=Math.max(0,save.hp-n);if(!soft||G.clock-hurtT>1){hurtT=G.clock;store();const b=$('hpbar');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');if(!soft)snd.tone(150,.2,'square',.25,70)}}
@@ -822,6 +826,8 @@ const graveAt=i=>{const x=GRAVE.x+((i%5)-2)*2.7+Math.sin(i*7.3)*.35,z=GRAVE.z+6.
 const stoneGeo=(()=>{const s=new T.Shape();s.moveTo(-.75,0);s.lineTo(-.75,1.35);s.absarc(0,1.35,.75,Math.PI,0,true);s.lineTo(.75,0);s.lineTo(-.75,0);return new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:2,curveSegments:14})})();
 function tombstones(){graves.clear();const n=Math.min(40,save.deaths);for(let i=0;i<n;i++){const[x,y,z]=graveAt(i),g=new T.Group();g.position.set(x,y-.12,z);g.rotation.set(Math.sin(i*3.7)*.05,Math.sin(i*2.3)*.18,Math.sin(i*5.1)*.07);graves.add(g);
     mesh(stoneGeo,mat(0xb4b0c6,{roughness:.9}),g,0,0,-.15);for(let k=0;k<5;k++){const a=k*Math.PI*2/5,r=mesh(new T.BoxGeometry(.09,.34,.05),0x6a6488,g,Math.sin(a)*.17,1.35+Math.cos(a)*.17,.24);r.rotation.z=-a}
+    {const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d'),nm=moleName(i);x.font='900 60px Grandstander,"Trebuchet MS",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#35264a';x.fillText(nm,128,50,246);
+      const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const pl=new T.Mesh(new T.PlaneGeometry(1.4,.52),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:0xd8d0e0}));pl.position.set(0,.66,.245);g.add(pl)}
     const m=ball(.8,0x7a4a34,g,0,0,.8);m.scale.set(1,.28,1.25)}}
 tombstones();
 {const post=mat(0x5a4660,{roughness:.9}),X=10.5,Z0=-5,Z1=26,put=(x,z,w,d)=>{const y=terr(x,z);mesh(new T.BoxGeometry(.22,1.5,.22),post,valleyG,x,y+.6,z);const r=mesh(new T.BoxGeometry(w,.12,d),post,valleyG,x,y+.95,z)};
@@ -832,11 +838,13 @@ function die(){
   save.deaths++;save.hp=100;save.night++;save.done=[];G.bag.length=0;store();tombstones();riseT=0;
   G.mode='dead';G.place='valley';G.wake=0;G.roll=G.rope=G.hop=G.swing=G.lock=G.wr=null;G.hold=false;inp.x=inp.z=0;sid=null;first=true;
   mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);$('msg').textContent='';$('fade').style.opacity=0;
-  for(const i of['hud','act','gear','opts','stick','wakeB','swing','prog','acidm','bhp'])$(i).hidden=true;$('deadS').hidden=false;snd.tone(220,1.8,'sine',.4,55)}
-$('contB').onclick=()=>{$('deadS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';G.place='valley';Object.assign(V,{x:HOME.x,z:HOME.z-20,y:land3(HOME.x,HOME.z-20),vx:0,vy:0,vz:0,air:false,glide:false,cling:false,cy:0,cp:.2});G.ang=Math.PI;first=true;say(`A new mole reports for duty. Night ${save.night}.`,4)};
+  for(const i of['hud','act','gear','opts','stick','wakeB','swing','prog','acidm','bhp'])$(i).hidden=true;$('deadS').hidden=false;$('deadN').textContent=`Here lies ${moleName(save.deaths-1)}.`;snd.tone(220,1.8,'sine',.4,55)}
+$('contB').onclick=()=>{$('deadS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';G.place='valley';Object.assign(V,{x:HOME.x,z:HOME.z-20,y:land3(HOME.x,HOME.z-20),vx:0,vy:0,vz:0,air:false,glide:false,cling:false,cy:0,cp:.2});G.ang=Math.PI;first=true;say(`${moleName(save.deaths)} reports for duty. Night ${save.night}.`,4)};
 const JUICE=50;
 function drink(){if(save.hp>=100){say('You are full of juice already.',2);return}if(save.money<JUICE){say(`A juice box costs $${JUICE}.`,2.5);snd.tone(200,.2,'sine',.3,150);return}save.money-=JUICE;save.hp=100;store();snd.win();burst(V.x,V.y+2,V.z,0xffa040,16);say('Juice box! Health full.',2.5)}
 function sleepNow(){save.night++;save.done=[];store();cut(()=>{G.place='valley';Object.assign(V,{x:HOME.x,z:HOME.z-20,y:land3(HOME.x,HOME.z-20),vx:0,vy:0,vz:0,air:false,glide:false,cy:0,cp:.2});G.ang=Math.PI;say(`Night ${save.night}. They sleep a little lighter.`,3)})}
+let newArm=0;$('oN').onclick=()=>{if(Date.now()-newArm>4000){newArm=Date.now();$('oN').textContent='Tap again: erases this game';setTimeout(()=>$('oN').textContent='New game',4000);return}
+  try{localStorage.setItem('giantDentist',JSON.stringify({fam:1-save.fam}))}catch(e){}location.reload()};
 $('oZ').onclick=()=>{$('opts').hidden=true;if(G.place!=='valley'||G.mode!=='play'){say('Sleep once you are back outside.',2);return}sleepNow()};
 
 // ---------- shop ----------
@@ -849,7 +857,7 @@ function shop(){$('shop').innerHTML=UP.map(([k,n,d])=>`<button id="u-${k}" ${sav
   UP.forEach(([k])=>$('u-'+k).onclick=()=>{if(save.money<cost(k))return;save.money-=cost(k);save[k]++;store();shop();snd.win()})}
 function closeShop(){$('shopS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';G.hold=false}
 $('leaveShop').onclick=closeShop;$('sleepB').onclick=()=>{closeShop();sleepNow()};
-function begin(){$('start').hidden=true;$('gear').hidden=false;$('hud').hidden=$('act').hidden=false;$('opts').hidden=true;G.mode='play';G.place='valley';G.ang=Math.PI;V.cy=0;V.cp=.2;snd.init();say(touch?'Drag on the left to walk, on the right to look around.':'WASD to walk, drag to look around, Space to jump.',4.5);G.hint=1}
+function begin(){$('start').hidden=true;$('gear').hidden=false;$('hud').hidden=$('act').hidden=false;$('opts').hidden=true;G.mode='play';G.place='valley';G.ang=Math.PI;V.cy=0;V.cp=.2;snd.init();say(`You are ${moleName(save.deaths)}. `+(touch?'Drag on the left to walk, on the right to look around.':'WASD to walk, drag to look around, Space to jump.'),4.5);G.hint=1}
 
 // ---------- sound ----------
 const snd={c:null,init(){if(this.c){this.c.resume?.();return}try{const A=new(window.AudioContext||window.webkitAudioContext)();this.c=A;this.out=A.createGain();this.out.connect(A.destination);this.out.gain.value=opt.sound?.5:0;
@@ -1218,7 +1226,7 @@ function tags(on){const used=[];[...tagEls.entries()].reverse().forEach(([i,[g,e
   v3.set(x,(g?g.y+27*g.s:terr(x,z)+11),z).project(cam);const beh=v3.z>1;if((beh||Math.abs(v3.x)>1)&&g){e.hidden=true;return}
   let sx=(v3.x*.5+.5)*wd,sy=(-v3.y*.5+.5)*ht;if(beh){sx=v3.x<0?wd:0;sy=ht*.45}sx=clamp(sx,58,wd-58);sy=clamp(sy,ht*.31,ht*.7);if(used.some(u=>Math.abs(u[0]-sx)<92&&Math.abs(u[1]-sy)<36)){e.hidden=true;return}used.push([sx,sy]);e.hidden=false;const n=g?g.name:'Night Trader';if(e.firstChild.textContent!==n)e.firstChild.textContent=n;const t=(g&&save.done.includes(i)?'visited':Math.round(d)+' m');if(e.lastChild.textContent!==t)e.lastChild.textContent=t;e.style.opacity=g?(save.done.includes(i)?.45:clamp(1.25-d/260,.45,1)):1;e.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`})}
 function hud(w,h){
-  const inEar=G.place==='ear';{const b=$('hpbar').firstElementChild;b.style.width=save.hp+'%';b.style.background=save.hp<30?'#ff5a4a':save.hp<60?'#ffd052':'#8fd6b0'}$('earT').hidden=!inEar;if(inEar&&E){const e=$('earT'),b=e.querySelector('i');e.firstChild.textContent=(E.got?'Get back out! ':'To the chest! ')+Math.max(0,Math.ceil(E.time))+'s';b.style.width=clamp(E.time/E.T0)*100+'%';b.style.background=E.time<8?'#ff5a4a':'#ffd052'}if(inEar){$('hud').hidden=true;$('wakeB').hidden=true;$('swing').hidden=$('prog').hidden=$('acidm').hidden=true;put('act','Jump');$('act').classList.remove('off');return}$('hud').hidden=false;
+  const inEar=G.place==='ear';put('moleN',moleName(save.deaths));{const b=$('hpbar').firstElementChild;b.style.width=save.hp+'%';b.style.background=save.hp<30?'#ff5a4a':save.hp<60?'#ffd052':'#8fd6b0'}$('earT').hidden=!inEar;if(inEar&&E){const e=$('earT'),b=e.querySelector('i');e.firstChild.textContent=(E.got?'Get back out! ':'To the chest! ')+Math.max(0,Math.ceil(E.time))+'s';b.style.width=clamp(E.time/E.T0)*100+'%';b.style.background=E.time<8?'#ff5a4a':'#ffd052'}if(inEar){$('hud').hidden=true;$('wakeB').hidden=true;$('swing').hidden=$('prog').hidden=$('acidm').hidden=true;put('act','Jump');$('act').classList.remove('off');return}$('hud').hidden=false;
   $('wakeB').hidden=!(G.place==='mouth'&&!G.wake);
   const out=G.place==='valley';$('sleepbox').hidden=out;put('sT',out?'$'+save.money:`Clean ${cleanJ().filter(q=>q.done).length}/${cleanJ().length}`);put('sG',`Pack $${packSum()}`);
   if(out){put('sP',`Picked clean ${save.left.filter((_,i)=>cleared(i)).length}/5`);const c=V.ctx;put('act',c==='juice'?`Juice $${JUICE}`:c==='shop'?'Shop':c==='jar'?(save.cork?'Pop the cork':'Tap the jar'):c?(c.ear!==undefined?'Into the ear':'Wriggle in'):V.air?(V.glide?'Let go':'Glide'):'Jump');$('act').classList.remove('off');$('act').classList.toggle('down',G.hold);$('swing').hidden=$('prog').hidden=$('acidm').hidden=true;return}
