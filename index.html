@@ -231,7 +231,8 @@ const WATER=LK.y-1.7;
 // sky
 {const g=new T.SphereGeometry(520,32,20),m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'varying vec3 p;void main(){float h=clamp(p.y,0.,1.);vec3 c=mix(vec3(.62,.43,.6),vec3(.27,.3,.56),pow(h,.45));c=mix(c,vec3(.92,.56,.42),pow(1.-h,7.)*.7);vec3 q=normalize(vec3(-.3,.36,-.88));float d=max(dot(p,q),0.);c+=vec3(.35,.25,.2)*pow(d,60.)*.3+vec3(.12,.1,.14)*pow(d,7.)*.3;gl_FragColor=vec4(pow(c,vec3(1.75))*1.15,1.);}'});const d=new T.Mesh(g,m);d.renderOrder=-2;d.name='dome';valleyG.add(d);
- const p=[];for(let i=0;i<900;i++){const a=sr()*Math.PI*2,h=Math.pow(sr(),.7)*.96+.03;p.push(Math.cos(a)*Math.sqrt(1-h*h)*500,h*500,Math.sin(a)*Math.sqrt(Math.max(0,1-h*h))*500)}
+ const hsh=n=>{const q=Math.sin(n*127.1+311.7)*43758.5453;return q-Math.floor(q)};
+ const p=[];for(let i=0;i<900;i++){const a=hsh(i*3)*Math.PI*2,h=hsh(i*3+1)*.96+.03;p.push(Math.cos(a)*Math.sqrt(1-h*h)*500,h*500,Math.sin(a)*Math.sqrt(Math.max(0,1-h*h))*500)}
  const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(p,3));const st=new T.Points(s,new T.PointsMaterial({color:0xdfe8ff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:.85,depthWrite:false}));st.renderOrder=-1;d.add(st);
  const art=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),c);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
  const hang=(tex,dx,dy,dz,w,h)=>{const s=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false,color:0xd8d0d8}));s.position.set(dx,dy,dz).normalize().multiplyScalar(470);s.scale.set(w,h,1);s.renderOrder=-1;d.add(s);return s};
@@ -249,7 +250,7 @@ const WATER=LK.y-1.7;
  hang(moonT,-.3,.36,-.88,82,82);
  const C=[0,1,2].map(cloudT);
  for(const[k,x,y,z,w]of[[0,-.14,.25,-.95,92],[1,-.5,.3,-.8,74],[2,.3,.34,-.88,70],[1,.82,.22,-.5,100],[0,-.95,.24,.1,96],[2,.5,.28,.8,110],[1,-.4,.34,.86,80],[0,.98,.4,.12,84]])hang(C[k],x,y,z,w,w*.59);
- for(let i=0;i<80;i++){const a=i*2.39996,e=.1+((i*.618)%1)*.75,sz=6+((i*.377)%1)*9;hang(sparkT,Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e),sz,sz)}}
+ for(let i=0;i<80;i++){const a=hsh(i*7+5001)*Math.PI*2,e=Math.asin(.12+hsh(i*7+5002)*.82),sz=5+hsh(i*7+5003)**2*11;hang(sparkT,Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e),sz,sz)}}
 const dome=valleyG.getObjectByName('dome');
 const mists=[];for(let i=0;i<70;i++){const m=puff(0xf0b8a8,.1,false,valleyG),a=sr()*Math.PI*2,r=20+sr()*400;m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);m.position.y=terr(m.position.x,m.position.z)+3;m.scale.set(50,11,1);mists.push(m)}
 
@@ -576,9 +577,8 @@ const gulpRing=new T.Group();bellyG.add(gulpRing);{const pts=[];for(let i=0;i<=3
 const floats=[];
 {const planks=g=>{for(let i=0;i<4;i++)mesh(new T.BoxGeometry(.5,.24,2.1+(i%2)*.3),i%2?0xb98048:0xa8713f,g,-.82+i*.55,0,0);for(const q of[.6,-.6])mesh(new T.BoxGeometry(2.3,.14,.24),0x7a4a26,g,0,.17,q)};
  const put1=(g,n,k,y=0)=>{const o=model(PROPS[n])[n];o.scale.setScalar(k);o.position.y=y;g.add(o);return o};
- for(const[i,[x,z,kind,lift]]of JUNK.entries()){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(1.25);bellyG.add(g);let top=.3,r=1.6,o;
+ for(const[i,[x,z,kind,lift]]of JUNK.entries()){if(kind==='chest')continue;const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(1.25);bellyG.add(g);let top=.3,r=1.6,o;
    if(kind==='planks')planks(g);
-   if(kind==='chest'){put1(g,'chest',1.15);top=.8;r=1.65}
    if(kind==='barrel'){o=put1(g,'barrel',1.15);o.rotation.set(0,(i%3-1)*.5,Math.PI/2);top=.76;r=1.5}
    if(kind==='barrelU'){put1(g,'barrel',1.1);top=.8;r=1.35}
    if(kind==='skull'){o=put1(g,'skull',1.6);o.rotation.y=(i%3-1)*.4;top=.95;r=1.55}
@@ -639,6 +639,11 @@ function build(){
     G.jobs.push({k:'floss',t,g,v,x:t.inx,z:t.inz,p:0,y:t.h+1.1})}
   if(G.lootG)bellyG.remove(G.lootG);G.lootG=new T.Group();bellyG.add(G.lootG);
   G.loot=ISLES.map(([x,z],i)=>{const g=new T.Group();g.position.set(x,B(x,z)+.75,z);G.lootG.add(g);pimple(g);return{k:'dig',g,x,z,p:0,y:2.2,v:i%3?2:3}});
+  for(const[x,z,kind]of JUNK){if(kind!=='chest')continue;const g=new T.Group(),y=B(x,z);g.position.set(x,y,z);G.lootG.add(g);
+    const gum=mesh(new T.TorusGeometry(1.55,.6,12,28),mat(0xc9567a,{roughness:.2}),g,0,.15,0);gum.rotation.x=Math.PI/2;gum.scale.set(1,.78,1);
+    const cm=model(PROPS.chest),box=cm.chest,lid=cm.lid;box.scale.setScalar(1.5);box.position.set(0,.15,0);g.add(box);
+    const spark=puff(0xffd878,.5,true,g);spark.position.set(0,1.6,0);spark.scale.setScalar(4);
+    G.loot.push({k:'pry',g,box,lid,spark,x,z,p:0,hits:0,wob:0,pop:0,y:2.6,v:2})}
 }
 // ---------- extra things to look at ----------
 const gemAt=(p,v,x,y,z,s=1)=>{const k=gemKinds[v],m=mesh(k.g,k.m,p,x,y,z);m.scale.setScalar(s);m.rotation.set(.5,0,.4);const q=puff(0xffd878,.55,true,p);q.position.set(x,y+.1,z);q.scale.setScalar(1.7);return[m,q]};
@@ -853,10 +858,11 @@ tombstones();
   for(let x=-X+1;x<X;x+=2)put(x,Z0,2,.1);
   for(const s of[-1,1])for(const z of[Z0,Z1]){const[x,zz]=gw(s*X,z);ball(.3,new T.MeshStandardMaterial({color:0xffd890,emissive:0xffc25a,emissiveIntensity:2.2}),valleyG,x,terr(x,zz)+1.65,zz)}}
 function die(){
+  const together=G.place==='belly'&&save.freed;if(together){save.freed=false;save.cork=false;save.bhp=1;save.ears=save.ears.filter(i=>i!==4);placeBuddy();buddy.visible=true}
   save.deaths++;save.hp=100;save.night++;save.done=[];G.bag.length=0;store();tombstones();riseT=0;
   G.mode='dead';G.place='valley';G.wake=0;G.roll=G.rope=G.hop=G.swing=G.lock=G.wr=null;G.hold=false;inp.x=inp.z=0;sid=null;first=true;
   mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);$('msg').textContent='';$('fade').style.opacity=0;
-  for(const i of['hud','act','gear','opts','stick','wakeB','swing','prog','acidm','bhp'])$(i).hidden=true;$('deadS').hidden=false;$('deadN').textContent=`Here lies ${moleName(save.deaths-1)}.`;snd.tone(220,1.8,'sine',.4,55)}
+  for(const i of['hud','act','gear','opts','stick','wakeB','swing','prog','acidm','bhp'])$(i).hidden=true;$('deadS').hidden=false;$('deadN').textContent=`Here lies ${moleName(save.deaths-1)}.`+(together?' Button went too; he is back in his jar.':'');snd.tone(220,1.8,'sine',.4,55)}
 $('contB').onclick=()=>{$('deadS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';G.place='valley';Object.assign(V,{x:START.x,z:START.z,y:land3(START.x,START.z),vx:0,vy:0,vz:0,air:false,glide:false,cling:false,cy:START.cy,cp:.2});G.ang=HR;first=true;say(`${moleName(save.deaths)} reports for duty. Night ${save.night}.`,4)};
 const JUICE=50;
 const buddyHurt=()=>save.freed&&(save.bhp??1)<.99;
@@ -920,7 +926,7 @@ function land(){G.place='belly';G.mode='play';G.x=0;G.z=BR*.42;G.vx=G.vz=0;G.y=9
 function emerge(){glider.visible=false;G.place='mouth';G.x=0;G.z=-4.4;G.vx=G.vz=0;G.ang=0;G.gulp=rnd(12,18);G.warned=false;G.py=undefined;say('Back in the mouth!',2);snd.win();burst(0,2,-4.6,0x9fdc7a,12);look.set(0,0,-3)}
 function press(){
   if(G.mode!=='play')return;
-  if(G.place==='belly'){const c=G.cur;if(c&&!G.air)return;if(G.air){G.glide=!G.glide;snd.tone(G.glide?260:200,.2,'triangle',.25,G.glide?480:120)}else{G.air=true;G.vy=G.forest?8.4:9.6;if(G.cling){G.vx=-G.x*.3;G.vz=-G.z*.3;G.cling=false}G.y+=.05;snd.tone(260,.15,'triangle',.25,420)}return}
+  if(G.place==='belly'&&!(G.cur&&G.cur.k==='pry'&&!G.air)){const c=G.cur;if(c&&!G.air)return;if(G.air){G.glide=!G.glide;snd.tone(G.glide?260:200,.2,'triangle',.25,G.glide?480:120)}else{G.air=true;G.vy=G.forest?8.4:9.6;if(G.cling){G.vx=-G.x*.3;G.vz=-G.z*.3;G.cling=false}G.y+=.05;snd.tone(260,.15,'triangle',.25,420)}return}
   if(G.place==='ear'){earJump();return}
   if(G.place==='mouth'&&G.roll){rollPress();return}
   if(G.place==='valley'){const c=V.ctx;if(c==='shop')openShop();else if(c==='juice')drink();else if(c==='jar'){if(save.cork)freeBuddy();else{snd.tone(200,.2,'sine',.3,150);say(`“Mmf! Let me out!” The cork is stuck fast. Buy the golden corkscrew from the Night Trader ($${CORK}).`,6)}}else if(c&&c.enter!==undefined)wriggle(c.enter);else if(c&&c.ear!==undefined&&!V.air)goEar(c.ear);
@@ -932,17 +938,17 @@ function press(){
   if(c==='exit'){leaveMouth(G.wake?'spit':'slip');return}
   if(c==='climb'){G.place='climb';G.h=4;G.rip=null;G.ripT=1.6;G.grip=0;G.tapT=0;G.steps=0;say('Tap to climb. Hold tight when he gulps!',3);return}
   if(G.place==='climb'){if(G.clock-G.tapT>.13){G.tapT=G.clock;G.steps++;G.h+=TUNE.climbStep*(1+.06*save.paws)/(1+weight()*.06);snd.tone(300+G.h*3,.07,'square',.12)}return}
-  if(c&&c.k==='pull'){
+  if(c&&(c.k==='pull'||c.k==='pry')&&!(c.k==='pry'&&G.air)){
     if(!G.swing||G.swing.j!==c){G.swing={j:c,t:0,z:rnd(.25,.65)};return}
     const s=G.swing,p=.5+.5*Math.sin(s.t);
-    if(p>s.z-.02&&p<s.z+(giant().hard?.15:.22)){c.hits++;c.p=c.hits/3;snd.tone(240+c.hits*90,.15,'square',.25);c.wob=1;s.z=rnd(.08,.72);G.noise+=2;if(c.hits>=3)finish(c)}
+    if(p>s.z-.02&&p<s.z+(giant().hard?.15:.22)){c.hits++;c.p=c.hits/3;snd.tone(240+c.hits*90,.15,'square',.25);c.wob=1;s.z=rnd(.08,.72);G.noise+=2;if(c.hits>=3){if(c.k==='pry')popChest(c);else finish(c)}}
     else{G.noise+=TUNE.missNoise;G.shake=.5;say('Ow! Too loud.',1);snd.tone(110,.3,'sawtooth',.35,60)}}
 }
 
 // ---------- one step in the stomach ----------
 function stomach(dt){
   G.t+=dt;bobRafts();const W=weight();
-  G.acid+=4.8/(78*(1-.3*hard()))*dt;if(G.acid>3.7){swallowed('The acid got too high!');return}
+  G.acid=Math.min(3.7,G.acid+4.8/(78*(1-.3*hard()))*dt);
   let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m;m=1}
   const under=(x,z,y)=>{const f=raftAt(x,z),g=B(x,z);return f&&y>=raftTop(f)-.45?Math.max(g,raftTop(f)):g};
   const here=raftAt(G.x,G.z),onJunk=!G.air&&here&&Math.abs(G.y-raftTop(here))<.2,wall=Math.hypot(G.x,G.z)/BR>.77;
@@ -963,14 +969,13 @@ function stomach(dt){
     else{G.x=nx;G.z=nz;G.y=lerp(G.y,g,ease(dt,18))}}
   if(m>.1)G.ang=Math.atan2(ix,iz);
   // being digested
-  const soak=(inAcid?1/9:0)/(1+.5*save.boots);const d0=G.digest;if(inAcid)hurt(dt*5/(1+.5*save.boots),true);
-  G.digest=soak?Math.min(1,G.digest+soak*dt):Math.max(0,G.digest-dt/9);
-  for(const q of[.45,.75])if(d0<q&&G.digest>=q&&G.bag.length){const v=G.bag.pop();say('Digested: your '+gemKinds[v].n+'!',1.8);snd.tone(300,.4,'sawtooth',.25,70)}
-  if(G.digest>=1){swallowed('He digested you!');return}
+  if(inAcid){hurt(dt*6/(1+.5*save.boots),true);if(!(G.clock<G.burnSay)){G.burnSay=G.clock+5;say('In the acid! Get out!',1.6)}}G.digest=0;
   // pimples
   let c=null,bd=2.3;for(const j of G.loot){if(j.done||j.g.position.y<G.acid-.6)continue;const d=Math.hypot(j.x-G.x,j.z-G.z);if(d<bd&&Math.abs(j.g.position.y-G.y)<1.8){bd=d;c=j}}
   G.cur=G.lock&&G.hold&&!G.lock.done?G.lock:c;G.lock=null;
-  let n=-TUNE.noiseFade;if(G.hold&&G.cur&&!G.air){const j=G.cur;G.lock=j;G.doing='dig';j.p+=dt/TUNE.digTime;n=0;if(j.p>=.999)finish(j)}
+  if(G.swing&&G.swing.j!==G.cur)G.swing=null;if(G.swing)G.swing.t+=dt*(2.7+G.swing.j.hits*.75);
+  for(const j of G.loot)if(j.k==='pry'){const d=Math.hypot(G.x-j.x,G.z-j.z);if(!G.air&&d<1.3&&d>.01){G.x=j.x+(G.x-j.x)/d*1.3;G.z=j.z+(G.z-j.z)/d*1.3}}
+  let n=-TUNE.noiseFade;if(G.hold&&G.cur&&G.cur.k==='dig'&&!G.air){const j=G.cur;G.lock=j;G.doing='dig';j.p+=dt/TUNE.digTime;n=0;if(j.p>=.999)finish(j)}
   G.noise=Math.max(0,G.noise+n*dt);G.base+=100/G.night*dt*TUNE.stomachClock;
   if(!G.wake&&G.base+G.noise>=100){G.wake=.001;G.wakeMax=28;G.shake=1;say('HE IS WAKING UP! Get up the throat!',4);snd.tone(60,1.5,'sawtooth',.6,200)}
   if(G.wake){G.wake+=dt;G.shake=Math.max(G.shake,.25);if(G.wake>G.wakeMax){swallowed('He woke up with you inside!');return}}
@@ -986,7 +991,10 @@ function drawBelly(dt,c,mv,tall,sh){
   mole.position.set(G.x,G.y,G.z);glider.visible=G.glide;if(G.glide){hang(G.x,G.y,G.z,mole.rotation.y,0,1)}
   acid.position.y=G.acid+(mv?Math.sin(c*1.4)*.05:0);
   bubbles.forEach((b,i)=>{const f=((mv?c*.4:0)+i*.37)%1;b.position.y=G.acid-.15+f*.3;b.visible=G.acid>B(b.position.x,b.position.z);b.scale.setScalar(f<.9?.4+f:.01)});
-  for(const j of G.loot)if(!j.done){const e=j.g.getObjectByName('spark');e.scale.setScalar(1+(mv?Math.sin(c*4+j.x)*.08:0));j.g.scale.setScalar(1.25-.5*j.p)}
+  for(const j of G.loot){if(j.k==='pry'){j.wob=Math.max(0,j.wob-dt*1.6);const rock=(G.swing&&G.swing.j===j&&mv?Math.sin(G.swing.t)*.09*(1+j.hits*.5):0)+(mv?Math.sin(c*26)*j.wob*.2:0);
+      if(j.pop){j.pop=Math.min(1,j.pop+dt*1.8);const k=j.pop;j.box.position.y=1.05+k*.45+Math.sin(k*Math.PI)*1.8;j.box.rotation.set(0,mv?Math.sin(k*Math.PI)*.8:0,0);j.lid.rotation.x=-1.9*ss(.35,1,k)}
+      else{j.box.position.y=.15+j.hits*.3;j.box.rotation.set(rock*.6,0,rock)}}
+    else if(!j.done){const e=j.g.getObjectByName('spark');e.scale.setScalar(1+(mv?Math.sin(c*4+j.x)*.08:0));j.g.scale.setScalar(1.25-.5*j.p)}}
   cam.fov=tall?60:48;const D=tall?15:14;look.x=lerp(look.x,G.x*.92,ease(dt,5));look.z=lerp(look.z,G.z-1.5,ease(dt,5));look.y=lerp(look.y,Math.max(G.y,0)+1,ease(dt,4));
   const cz=look.z+D*.86;cam.position.set(look.x+rnd(-sh,sh),Math.max(look.y+D*.72,B(look.x,cz)+2.5)+rnd(-sh,sh),cz);cam.updateProjectionMatrix();cam.lookAt(look)
 }
@@ -1102,7 +1110,7 @@ function valley(dt){
 function play(dt){
   G.t+=dt;const belly=G.place==='belly',W=weight(),raft=belly?raftAt(G.x,G.z):null,feetY=belly?Math.max(B(G.x,G.z),raft?Math.min(G.acid,raft.max)+raft.top:-9):0,wade=belly&&feetY<G.acid-.12;G.raft=raft;G.wade=wade;
   const sp=TUNE.speed*(1+.08*save.paws)/(1+W*TUNE.weightSlow)*(wade?Math.min(.9,.55+.07*save.boots):1);
-  if(belly){G.acid+=4/(TUNE.acidSeconds*(1-.3*hard()))*dt;if(G.acid>3.3){swallowed('The acid got too high!');return}
+  if(belly){G.acid=Math.min(3.3,G.acid+4/(TUNE.acidSeconds*(1-.3*hard()))*dt);
     if(wade){G.acidT+=dt;if(G.acidT>acidTime()){G.acidT=0;if(G.bag.length){const v=G.bag.pop();say('The acid ate your '+gemKinds[v].n+'!',1.6);snd.tone(300,.4,'sawtooth',.25,70)}}}else G.acidT=Math.max(0,G.acidT-dt*1.6)}
   let pull=0;if(!belly&&woe('gulp'))G.gulp-=dt;
   if(!belly&&G.gulp<=0){const q=-G.gulp;if(q<TUNE.gulpWarn){if(!G.warned){G.warned=true;say('He is about to swallow! Lasso a tooth or the hanging ball.',TUNE.gulpWarn);snd.tone(70,1.6,'sawtooth',.4,130)}}
@@ -1131,6 +1139,8 @@ function play(dt){
   if(!G.wake&&G.base+G.noise>=100){G.wake=.001;G.wakeMax=belly?18:TUNE.wakeSeconds;G.shake=1;say(belly?'HE IS WAKING UP! Climb out, fast!':'HE IS WAKING UP! Front gap, and he will spit you out!',4);snd.tone(60,1.5,'sawtooth',.6,200)}
   if(G.wake){G.wake+=dt;G.shake=Math.max(G.shake,.3);if(G.wake>G.wakeMax)swallowed('He woke up and swallowed!')}
 }
+function popChest(j){j.done=true;j.pop=.001;G.swing=null;j.spark.visible=false;const y=j.g.position.y+2;
+  for(const v of[2,3])gain(v,j.x+(v-2.5),y,j.z);burst(j.x,y,j.z,0xffd878,30);snd.win();say(`Chest pried loose! +$${pay(2)+pay(3)}`,2.6)}
 function floss(j,dt){ // saw from side to side; both ends count, rushing twangs
   if(!G.flossed){G.flossed=true;say('Keep holding and slide side to side. Gently!',3.5)}
   const to=clamp(Math.abs(slide)>Math.abs(inp.x)?slide:inp.x,-1,1);G.fs+=(to-G.fs)*(1-Math.exp(-dt*22));
@@ -1235,7 +1245,7 @@ function drawInside(dt,c,mv,tall,belly,clm,br,sh){
   if(clm){const k=clamp((c-G.tapT)*7),L=G.h*CY-(1-k)*.25,x=(G.steps%2?.3:-.3)*k;mole.position.copy(SU).multiplyScalar(L).addScaledVector(SN,wav(L,x/4.4)+.12).setX(x);G.ang=Math.PI;mole.quaternion.setFromRotationMatrix(_m4.makeBasis(_v.set(-1,0,0),SU,_s.copy(SN).negate()));body.rotation.set(0,0,(G.steps%2?.16:-.16)*k);ripple.visible=G.rip!==null;if(G.rip!==null)ripple.position.copy(SU).multiplyScalar(G.rip*CY+.8)}
   if(belly){acid.position.y=G.acid+(mv?Math.sin(c*1.4)*.03:0);floats.forEach((f,i)=>{const g=f.g;g.position.y=Math.min(G.acid,f.max)+.08-f.dip+(mv?Math.sin(c*1.6+i*2)*.05:0);g.rotation.set(mv?Math.sin(c*1.1+i)*.05:0,i*1.3+(mv?Math.sin(c*.3+i)*.2:0),mv?Math.cos(c*1.3+i)*.05:0)});
     bubbles.forEach((b,i)=>{const f=((mv?c*.45:0)+i*.37)%1;b.position.y=G.acid-.1+f*.22;b.scale.setScalar(f<.9?.4+f:.01)});
-    for(const j of G.loot)if(!j.done){const e=j.g.getObjectByName('spark');e.rotation.y=c*2;j.g.scale.setScalar(1-.45*j.p);e.visible=j.g.position.y>G.acid-.3}}
+    for(const j of G.loot)if(!j.done&&j.k==='dig'){const e=j.g.getObjectByName('spark');e.rotation.y=c*2;j.g.scale.setScalar(1-.45*j.p);e.visible=j.g.position.y>G.acid-.3}}
   // camera
   cam.fov=tall?58:46;const fx=G.x*(tall?(belly?.8:G.doing?.95:.72):.35),fz=belly?G.z*(tall?.5:.35)-2.6:G.z*(tall?.42:.3)-(tall?2.2:2.6);look.x=lerp(look.x,fx,ease(dt,4));look.z=lerp(look.z,fz,ease(dt,4));
   if(clm){_v.copy(SU).multiplyScalar(G.h*CY+2.6);cam.position.copy(_v).addScaledVector(SN,tall?13:11).addScaledVector(SU,-4.5);cam.position.x+=rnd(-sh,sh);cam.updateProjectionMatrix();cam.lookAt(_v)}
@@ -1251,11 +1261,11 @@ function hud(w,h){
   $('wakeB').hidden=!(G.place==='mouth'&&!G.wake);
   const out=G.place==='valley';$('sleepbox').hidden=out;put('sT',out?'$'+save.money:`Clean ${cleanJ().filter(q=>q.done).length}/${cleanJ().length}`);put('sG',`Pack $${packSum()}`);
   if(out){put('sP',`Picked clean ${save.left.filter((_,i)=>cleared(i)).length}/5`);const c=V.ctx;put('act',c==='juice'?(save.hp>=100&&buddyHurt()?`Button's juice $${JUICE}`:`Juice $${JUICE}`):c==='shop'?'Shop':c==='jar'?(save.cork?'Pop the cork':'Tap the jar'):c?(c.ear!==undefined?'Into the ear':'Wriggle in'):V.air?(V.glide?'Let go':'Glide'):'Jump');$('act').classList.remove('off');$('act').classList.toggle('down',G.hold);$('swing').hidden=$('prog').hidden=$('acidm').hidden=true;return}
-  put('sP',G.place==='belly'?`Pimples ${G.loot.filter(q=>!q.done).length}`:`Gold teeth ${G.jobs.filter(q=>q.k==='pull'&&!q.done).length}`);
+  put('sP',G.place==='belly'?`Pimples ${G.loot.filter(q=>!q.done&&q.k==='dig').length} · Chests ${G.loot.filter(q=>!q.done&&q.k==='pry').length}`:`Gold teeth ${G.jobs.filter(q=>q.k==='pull'&&!q.done).length}`);
   const wake=G.base+G.noise,j=G.cur;$('base').style.width=Math.min(100,G.base)+'%';$('base').style.background=G.wake?'#ff5a4a':'';$('noise').style.width=Math.min(100-Math.min(100,G.base),G.noise)+'%';
   const o=G.wake?1:clamp(wake/100)**2*.75,k=(1-o)*24-2;$('lid').setAttribute('d',`M2 10Q15 -2 28 10Q15 ${k.toFixed(1)} 2 10Z`);
   put('sleepT',G.wake?'Awake! '+Math.ceil(G.wakeMax-G.wake):wake>80?'Nearly awake':wake>55?'Stirring':wake>30?'Snoring':'Fast asleep');put('who',giant().name);
-  put('act',G.place==='belly'?(j?'Pop':G.air?(G.glide?'Let go':'Glide'):'Jump'):j==='climb2'?(G.rip!==null&&G.rip-G.h<30?'HOLD!':'Tap, tap'):j==='climb'?'Climb out':j==='roll'?(G.roll&&G.roll.a?'Let go':'Hang on'):j==='free'?'Let go':j==='hop'?'Whee!':j==='lasso'?'Lasso!':j==='exit'?(G.wake?'Ride the spit!':'Slip out'):!j?'Explore':j.k==='pull'?(G.swing?'Tap on green':'Pull'):{drill:'Drill',floss:G.lock===j?'Slide side to side':'Floss',dig:'Pop'}[j.k]);
+  put('act',G.place==='belly'?(j?(j.k==='pry'?(G.swing?'Tap on green':'Pry'):'Pop'):G.air?(G.glide?'Let go':'Glide'):'Jump'):j==='climb2'?(G.rip!==null&&G.rip-G.h<30?'HOLD!':'Tap, tap'):j==='climb'?'Climb out':j==='roll'?(G.roll&&G.roll.a?'Let go':'Hang on'):j==='free'?'Let go':j==='hop'?'Whee!':j==='lasso'?'Lasso!':j==='exit'?(G.wake?'Ride the spit!':'Slip out'):!j?'Explore':j.k==='pull'?(G.swing?'Tap on green':'Pull'):{drill:'Drill',floss:G.lock===j?'Slide side to side':'Floss',dig:'Pop'}[j.k]);
   $('act').classList.toggle('off',!j&&G.place!=='belly');$('act').classList.toggle('down',G.hold);
   const am=G.place==='belly'&&G.digest>.03;$('acidm').hidden=!am;
   if(am){const f=clamp(1-G.digest);v3.copy(mole.position);v3.y+=2.3;v3.project(cam);const e=$('acidm');e.style.left=(v3.x+1)/2*w+'px';e.style.top=(1-v3.y)/2*h+'px';e.firstChild.textContent=G.y<G.acid?'In the acid!':'Drying off';const b=e.querySelector('i');b.style.width=f*100+'%';b.style.background=f<.35?'#ff5a4a':f<.7?'#ffd052':'#8fd6b0'}
