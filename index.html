@@ -837,12 +837,12 @@ function leaveMouth(how){
 }
 
 // ---------- mole names: one rhyming family per game ----------
-const NAMES=[['Pudge','Fudge','Smudge','Nudge','Budge','Trudge','Sludge','Grudge'],['Nibs','Bib','Vib','Mib','Cib','Kib','Xib','Zib','Lib','Jib','Hib','Gib','Fib','Dib','Sib','Pib','Yib','Tib','Rib','Wib','Qib','Plib','Gribs','Glibs','Dribs','Dwibs','Slibs','Swibs','Stibs','Shlibs','Thibs','Snibs','Chibs','Flibs','Fwibs','Cribs','Blibs','Clibs','Squibs','Bob']];
+const NAMES=[['Pudge','Fudge','Smudge','Nudge','Budge','Trudge','Sludge','Grudge','Gary','Cudge','Dudge','Gudge','Hudge','Judge','Kudge','Ludge','Mudge','Qudge','Rudge','Sudge','Tudge','Vudge','Wudge','Xudge','Yudge','Zudge','Bludge','Brudge','Chudge','Cludge','Crudge','Drudge','Dwudge','Fludge','Frudge','Gludge','Shludge','Snudge','Studge','Swudge'],['Nibs','Dibs','Bibs','Squibs','Fibs','Ribs','Cribs','Gibs','Bob','Vib','Mib','Cib','Kib','Xib','Zib','Lib','Jib','Hib','Sib','Pib','Yib','Tib','Wib','Qib','Plib','Gribs','Glibs','Dribs','Dwibs','Slibs','Swibs','Stibs','Shlibs','Thibs','Snibs','Chibs','Flibs','Fwibs','Blibs','Clibs']];
 if(!save.v){save.v=2;save.hp=100;store()}
 if(save.fam===undefined){save.fam=Math.random()<.5?0:1;store()}
-const moleName=i=>{const l=NAMES[save.fam],k=Math.floor(i/l.length);let at=i%l.length;
-  if(save.fam===1){if(!save.ord||save.ord.length!==l.length){const o=l.map((_,n)=>n);for(let n=o.length-1;n>0;n--){const r=Math.random()*(n+1)|0;[o[n],o[r]]=[o[r],o[n]]}save.ord=o;store()}at=save.ord[at]} // Nibs family: a fresh order every game
-  return l[at]+['',' II',' III',' IV',' V'][Math.min(k,4)]};
+const moleName=i=>{const l=NAMES[save.fam],k=Math.floor(i/l.length);
+  if(!save.ord2||save.ord2.length!==l.length){const o=l.map((_,n)=>n);for(let n=o.length-1;n>9;n--){const r=9+(Math.random()*(n-8)|0);[o[n],o[r]]=[o[r],o[n]]}save.ord2=o;delete save.ord;store()} // eight in order, then Bob or Gary, then a fresh shuffle each game
+  return l[save.ord2[i%l.length]]+['',' II',' III',' IV',' V'][Math.min(k,4)]};
 // ---------- health, and the hill where old moles rest ----------
 let hurtT=0;
 function hurt(n,soft){if(save.hp<=0)return;save.hp=Math.max(0,save.hp-n);if(!soft||G.clock-hurtT>1){hurtT=G.clock;store();const b=$('hpbar');b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');if(!soft)snd.tone(150,.2,'square',.25,70)}}
