@@ -119,11 +119,11 @@ const TUNE={
 };
 // the giants: where they lie, which way they face, how long they sleep, and what is in their mouths
 const GIANTS=[
- {name:'Rusty the Fox',     x:-72, z:56,  s:1,   pad:1.5,skin:0xc8763a,sleep:105,drill:3,gold:1,floss:2,dig:5},
- {name:'Big Mabel',         x:90,  z:36,  s:1.05,pad:1.5,skin:0x9b6849,sleep:98, drill:3,gold:2,floss:3,dig:5},
- {name:'Old Bramble',       x:-105,z:-50, s:1.15,pad:4,  skin:0x855552,sleep:92, drill:4,gold:2,floss:3,dig:6},
- {name:'Dozy Axie',         x:100, z:-85, s:.95, pad:2,  skin:0xf3a0b8,sleep:84, drill:4,gold:3,floss:2,dig:5},
- {name:'King Snort',        x:-6,  z:-145,s:1.35,pad:5,  skin:0xd0788a,sleep:64, drill:4,gold:6,floss:3,hard:true}];
+ {name:'Rusty the Fox',     x:-72, z:56,  s:1,   pad:1.5,skin:0xc8763a,sleep:105,drill:3,gold:1,floss:2,dig:5,woe:['roll'],warn:'Careful! Rusty the Fox rolls in his sleep. Tap Hang on when he goes over.'},
+ {name:'Big Mabel',she:1,         x:90,  z:36,  s:1.05,pad:1.5,skin:0x9b6849,sleep:98, drill:3,gold:2,floss:3,dig:5,woe:['snore'],warn:'Careful! Big Mabel snores. Her breath drags you to her throat and blows you back.'},
+ {name:'Old Bramble',       x:-105,z:-50, s:1.15,pad:4,  skin:0x855552,sleep:92, drill:4,gold:2,floss:3,dig:6,woe:['chew'],warn:'Careful! Old Bramble has TMJ and chews in his sleep. Get off the teeth when he grinds.'},
+ {name:'Dozy Axie',         x:100, z:-85, s:.95, pad:2,  skin:0xf3a0b8,sleep:84, drill:4,gold:3,floss:2,dig:5,woe:['gulp'],warn:'Careful! Dozy Axie swallows a lot. Lasso a tooth or the hanging ball.'},
+ {name:'King Waddles',        x:-6,  z:-145,s:1.35,pad:5,  skin:0xd0788a,sleep:64, drill:4,gold:6,floss:3,hard:true,woe:['roll','snore','chew','gulp'],warn:'Careful! King Waddles does it all. He rolls, snores, chews and swallows.'}];
 for(const g of GIANTS)g.r=Math.atan2(-g.x,20-g.z); // every face turns toward the middle of the valley
 const SHOP={x:-5,z:-27},HILL={x:6,z:112},HOME={x:6,z:118,y:29};
 
@@ -536,7 +536,8 @@ const bigDrill=new T.Group();S.add(bigDrill);bigDrill.visible=false;const spin=n
  const h=mesh(new T.CapsuleGeometry(.11,1.2,6,10),0x59c2c9,bigDrill,0,2.75,0);h.rotation.z=Math.PI/2}
 // wind you can see when he breathes
 const gusts=(()=>{const n=90,m=new T.InstancedMesh(new T.SphereGeometry(1,6,5),new T.MeshBasicMaterial({color:0xfff2e6,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}),n);m.frustumCulled=false;mouthG.add(m);return{m,o:Array.from({length:n},()=>[rnd(-6,6),rnd(1.6,7.5),rnd(-9,7),rnd(.6,1.5),rnd(6)])}})();
-const snore=()=>G.wake?0:Math.sin(G.clock*1.5); // + breathes in (toward the throat), - breathes out
+const woe=k=>!!GIANTS[G.gi]?.woe.includes(k);
+const snore=()=>G.wake?0:Math.sin(G.clock*1.5)*(woe('snore')?1.5:.16); // + breathes in (toward the throat), - breathes out
 
 // ---------- lasso ----------
 const UV=new T.Vector3(0,10.2,-5.6),HAND=1.2;
@@ -678,8 +679,8 @@ function drawEar(dt,c,mv,tall,sh){
 
 // ---------- the valley picked clean ----------
 function roundDone(){G.mode='round';$('roundT').textContent=`Round ${save.round} complete in ${save.night} nights. Every gold tooth and hidden treasure is out. $${save.money} in the bank.`;$('roundS').hidden=false;for(const i of['hud','act','gear','opts','stick','wakeB'])$(i).hidden=true;snd.win()}
-$('nextRound').onclick=()=>{save.round++;save.left=fresh();save.ears=[];save.done=[];save.night++;store();$('roundS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';showRound();say(`Round ${save.round}. ${save.round===2?'Now they roll over.':'Now they have nightmares.'}`,4)};
-const showRound=()=>{$('oR').textContent=`Round ${Math.min(3,save.round)}: ${['calm','rolling','nightmares'][Math.min(3,save.round)-1]}`};$('oR').onclick=()=>{save.round=save.round%3+1;store();showRound();say(save.round>1?'Next mouth you visit will be trickier.':'Calm giants again.',2.5)};showRound();
+$('nextRound').onclick=()=>{save.round++;save.left=fresh();save.ears=[];save.done=[];save.night++;store();$('roundS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';showRound();say(`Round ${save.round}. Fresh gold, same sleep problems.`,4)};
+const showRound=()=>{};$('oR').remove();
 $('unstick').onclick=()=>{$('opts').hidden=true;if(G.place!=='valley'){say('That only works outside.',1.5);return}Object.assign(V,{x:SHOP.x+4,z:SHOP.z+11,vx:0,vy:0,vz:0,air:false,glide:false,cling:false});V.y=land3(V.x,V.z);first=true};
 $('wakeB').addEventListener('pointerdown',e=>{e.preventDefault();if(G.mode==='play'&&G.place==='mouth'&&!G.wake){G.base=Math.max(G.base,100-G.noise);say('You yelled! Run for the front gap!',3)}});
 
@@ -699,9 +700,8 @@ function enter(i){
   if(save.done.includes(i)){say(GIANTS[i].name+' already had a visit tonight.',2);return}
   if(cleared(i)){say(GIANTS[i].name+' is picked clean.',2);return}
   snd.tone(180,.5,'sine',.35,70);cut(()=>{G.wr=null;G.roll=null;mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);G.gi=i;G.place='mouth';build();Object.assign(G,{x:0,z:5.2,vx:0,vz:0,ang:Math.PI,base:0,noise:0,heat:0,t:0,cur:null,swing:null,lock:null,gulp:rnd(...TUNE.gulpEvery),warned:false,danger:false,pull:0,water:0,wake:0,shake:0,acid:0,acidT:0,dived:false,flossed:false,fs:0,fend:1,flast:0,raft:null,wade:false,bag0:G.bag.length,py:undefined,rope:null,hop:null,tilt:0,rollT:undefined,rollSay:0,dreamT:undefined,dreamSay:0,jawY:8});poo.visible=false;
-    if(giant().hard)G.gulp*=.6;
     G.night=Math.max(giant().hard?48:56,giant().sleep-(save.night-1)*TUNE.nightStep);look.set(0,0,0);mole.rotation.y=Math.PI;
-    say(save.seen?giant().name+'. '+(giant().gold>3?'So much gold.':'Shhh.'):'Drill and floss out the treasure. Pull the gold teeth. Quietly!',3.5);save.seen=1})
+    G.rollT=G.dreamT=undefined;G.rollSay=G.dreamSay=0;G.jawY=8;if(woe('gulp'))G.gulp*=giant().hard?1.3:.45;$('wakeB').textContent=giant().she?'Wake her!':'Wake him!';say(giant().warn,6.5);save.seen=1})
 }
 function leaveMouth(how){
   const c=cleanJ(),d=c.filter(j=>j.done).length,all=d===c.length,spat=how==='spit',cash=d*TUNE.jobPay+(all&&d?TUNE.allCleanBonus:0);
@@ -710,7 +710,7 @@ function leaveMouth(how){
   snd.tone(spat?120:300,.9,'triangle',.4,spat?1100:500);
   cut(()=>{G.place='valley';const f=[Math.sin(g.r),Math.cos(g.r)],p=toWorld(g,0,spat?g.a.my+4:0,g.a.front+(spat?3:6));
     Object.assign(V,{x:p[0],z:p[2],y:spat?p[1]:land3(p[0],p[2]),vx:spat?f[0]*14:0,vy:spat?TUNE.launch:0,vz:spat?f[1]*14:0,air:spat,glide:false,auto:spat,cling:false,cy:g.r+(spat?Math.PI:0),cp:spat?.34:.22,free:spat?0:1});G.ang=g.r;G.wake=0;
-    say((spat?'He spat you sky high! ':'You slipped out quietly. ')+(cash?`$${cash} for clean teeth. `:'')+(cleared(G.gi)?g.name+' is picked clean!':got?'Sell your loot to the Night Trader.':''),5)})
+    say((spat?(g.she?'She':'He')+' spat you sky high! ':'You slipped out quietly. ')+(cash?`$${cash} for clean teeth. `:'')+(cleared(G.gi)?g.name+' is picked clean!':got?'Sell your loot to the Night Trader.':''),5)})
 }
 
 // ---------- shop ----------
@@ -768,7 +768,7 @@ function press(){
   if(G.place==='belly'){const c=G.cur;if(c&&!G.air)return;if(G.air){G.glide=!G.glide;snd.tone(G.glide?260:200,.2,'triangle',.25,G.glide?480:120)}else{G.air=true;G.vy=G.forest?8.4:9.6;if(G.cling){G.vx=-G.x*.3;G.vz=-G.z*.3;G.cling=false}G.y+=.05;snd.tone(260,.15,'triangle',.25,420)}return}
   if(G.place==='ear'){earJump();return}
   if(G.place==='mouth'&&G.roll){rollPress();return}
-  if(G.place==='valley'){const c=V.ctx;if(c==='shop')openShop();else if(c==='jar'){if(save.cork)freeBuddy();else{snd.tone(200,.2,'sine',.3,150);say(`“Mmf! Let me out!” The cork is stuck fast. Buy the golden corkscrew from the Night Trader ($${CORK}), or find it in King Snort’s ear.`,6)}}else if(c&&c.enter!==undefined)wriggle(c.enter);else if(c&&c.ear!==undefined&&!V.air)goEar(c.ear);
+  if(G.place==='valley'){const c=V.ctx;if(c==='shop')openShop();else if(c==='jar'){if(save.cork)freeBuddy();else{snd.tone(200,.2,'sine',.3,150);say(`“Mmf! Let me out!” The cork is stuck fast. Buy the golden corkscrew from the Night Trader ($${CORK}), or find it in King Waddles’s ear.`,6)}}else if(c&&c.enter!==undefined)wriggle(c.enter);else if(c&&c.ear!==undefined&&!V.air)goEar(c.ear);
     else if(V.air){V.glide=!V.glide;V.auto=false;snd.tone(V.glide?260:200,.25,'triangle',.25,V.glide?480:120)}
     else{V.air=true;V.vy=TUNE.jump;if(V.cling){const gx=land3(V.x+1,V.z)-land3(V.x-1,V.z),gz=land3(V.x,V.z+1)-land3(V.x,V.z-1),d=Math.hypot(gx,gz);V.vx=d>.1?-gx/d*9:-Math.sin(G.ang)*6;V.vz=d>.1?-gz/d*9:-Math.cos(G.ang)*6;V.x+=V.vx*.08;V.z+=V.vz*.08;V.y+=.4}V.cling=false;snd.tone(260,.15,'triangle',.25,420);if(G.hint===1){G.hint=2;say('Tap again in the air to open your glider.',3)}}return}
   const c=G.cur;
@@ -836,19 +836,20 @@ function drawBelly(dt,c,mv,tall,sh){
   const cz=look.z+D*.86;cam.position.set(look.x+rnd(-sh,sh),Math.max(look.y+D*.72,B(look.x,cz)+2.5)+rnd(-sh,sh),cz);cam.updateProjectionMatrix();cam.lookAt(look)
 }
 
-// ---------- later rounds: he rolls over (round 2), he has nightmares (round 3) ----------
+// ---------- sleep problems: rolling over and grinding teeth ----------
 const upper=new T.Group();mouthG.add(upper);upper.visible=false;
 {for(let i=0;i<21;i++){if(i===10)continue;const p=jaw((i+.5)/21),mo=Math.abs(i-10)>=5,m=mesh(toothGeo(mo?1.9:1.65,2.6,mo?2:1.35,mo),toothM,upper,p.x,0,p.z);m.rotation.set(Math.PI,p.a-Math.PI/2,0);ball(1.05,flesh2,upper,p.x,1.35,p.z).scale.set(1,.6,1)}}
 function upsets(dt,anchored){
   G.tilt=0;
-  if(save.round>=2&&!G.wake&&!G.roll&&G.place==='mouth'){G.rollT??=rnd(7,9);G.rollT-=dt;
+  if(woe('roll')&&!G.wake&&!G.roll&&G.place==='mouth'){G.rollT??=woe('chew')?rnd(17,19):rnd(8,10);G.rollT-=dt;
     if(G.rollT<2.4&&!G.rollSay){G.rollSay=1;G.rollDir=Math.random()<.5?-1:1;say('He is rolling over! Get ready to hang on.',2.4);snd.tone(80,1.8,'sine',.5,50)}
-    if(G.rollT<0&&G.gulp>0)startRoll()}
-  if(save.round>=3&&!G.wake&&!G.roll){G.dreamT??=rnd(14,18);G.dreamT-=dt;
-    if(G.dreamT<2.6&&!G.dreamSay){G.dreamSay=1;G.bite=0;say('A nightmare! He is chewing. Get off the teeth!',2.6);snd.tone(150,1.2,'sawtooth',.35,300)}
+    if(G.rollT<0){if(G.gulp>3&&(G.jawY??8)>7.9)startRoll();else G.rollT=.01}}
+  if(woe('chew')&&!G.wake&&!G.roll){G.dreamT??=woe('roll')?rnd(5,7):rnd(8,10);
+    const busy=G.dreamT<0;if(busy||(G.gulp>3&&!(woe('roll')&&G.rollT<3)))G.dreamT-=dt;
+    if(G.dreamT<2.6&&!G.dreamSay){G.dreamSay=1;G.bite=0;say('His jaw is grinding! Get off the teeth!',2.6);snd.tone(150,1.2,'sawtooth',.35,300)}
     if(G.dreamT<0){const beat=-G.dreamT/1.35,n=Math.floor(beat),f=beat-n;G.jawY=f<.45?lerp(8,2.9,(f/.45)**3):f<.6?2.9:lerp(2.9,8,(f-.6)/.4);
       if(f>=.45&&G.bite===n){G.bite=n+1;G.shake=.6;snd.tone(95,.2,'square',.5,40);if(jawE(G.x,G.z)>.6&&!G.rope){const v=G.bag.pop();say(v===undefined?'CHOMP!':'CHOMP! You dropped your '+gemKinds[v].n+'.',1.5);G.hop={p:new T.Vector3(G.x,H(G.x,G.z)+.4,G.z),v:new T.Vector3(-G.x*1.1,7,(-1-G.z)*1.1)}}}
-      if(n>=4){G.dreamT=rnd(16,24);G.dreamSay=0;G.jawY=8}}
+      if(n>=4){G.dreamT=woe('roll')?rnd(9,13):rnd(10,14);G.dreamSay=0;G.jawY=8}}
     else G.jawY=8}
   else G.jawY=8;
 }
@@ -944,9 +945,9 @@ function play(dt){
   const sp=TUNE.speed*(1+.08*save.paws)/(1+W*TUNE.weightSlow)*(wade?Math.min(.9,.55+.07*save.boots):1);
   if(belly){G.acid+=4/(TUNE.acidSeconds*(1-.3*hard()))*dt;if(G.acid>3.3){swallowed('The acid got too high!');return}
     if(wade){G.acidT+=dt;if(G.acidT>acidTime()){G.acidT=0;if(G.bag.length){const v=G.bag.pop();say('The acid ate your '+gemKinds[v].n+'!',1.6);snd.tone(300,.4,'sawtooth',.25,70)}}}else G.acidT=Math.max(0,G.acidT-dt*1.6)}
-  let pull=0;if(!belly)G.gulp-=dt;
+  let pull=0;if(!belly&&woe('gulp'))G.gulp-=dt;
   if(!belly&&G.gulp<=0){const q=-G.gulp;if(q<TUNE.gulpWarn){if(!G.warned){G.warned=true;say('He is about to swallow! Lasso a tooth or the hanging ball.',TUNE.gulpWarn);snd.tone(70,1.6,'sawtooth',.4,130)}}
-    else if(q<TUNE.gulpWarn+TUNE.gulpLast){pull=1;if(G.warned!==2){G.warned=2;say('GULP',1.6);snd.tone(200,1.4,'sine',.6,50)}}else{G.gulp=rnd(...TUNE.gulpEvery)*(giant().hard?.6:1);G.warned=false}}
+    else if(q<TUNE.gulpWarn+TUNE.gulpLast){pull=1;if(G.warned!==2){G.warned=2;say('GULP',1.6);snd.tone(200,1.4,'sine',.6,50)}}else{G.gulp=rnd(...TUNE.gulpEvery)*(giant().hard?.85:.42);G.warned=false}}
   G.pull=pull;G.danger=!belly&&G.gulp<=0;G.water+=((G.danger?1:0)-G.water)*ease(dt,G.danger?2.2:3);
   const nearUv=!belly&&Math.hypot(G.x,G.z+5.6)<3.4,ex=!belly&&Math.hypot(G.x-EXIT.x,G.z-EXIT.z)<1.6,cl=belly&&Math.hypot(G.x-OUT.x,G.z-OUT.z)<1.8;
   const c=G.lock&&G.hold&&!G.lock.done?G.lock:reach();G.cur=G.rope?'free':G.hop?'hop':!belly&&G.gulp<=0?'lasso':ex&&(!c||G.wake)?'exit':cl?'climb':c||(nearUv?'lasso':null);
@@ -955,6 +956,7 @@ function play(dt){
   let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m}if(work||anchored)ix=iz=0;
   const k=ease(dt,9);G.vx+=(ix*sp-G.vx)*k;G.vz+=(iz*sp-G.vz)*k;
   let px=0,pz=0;if(pull&&!anchored){const dx=THROAT.x-G.x,dz=THROAT.z-G.z,d=Math.hypot(dx,dz)||1,f=TUNE.gulpPull+TUNE.gulpPullPerItem*W;px=dx/d*f;pz=dz/d*f}
+  if(!belly&&woe('snore')&&!G.wake){const w=Math.sin(G.clock*1.5),q=Math.sin((G.clock-dt)*1.5);if(w>0&&q<=0)snd.tone(62,1.7,'sawtooth',.2,118);else if(w<0&&q>=0)snd.tone(420,1.1,'sine',.07,250)}
   upsets(dt,anchored);if(G.roll){rollStep(dt,ix);return}if(!belly&&!work&&!G.rope&&!G.hop)px+=G.tilt*19;
   const oz=G.z;if(!belly&&!work&&!G.rope&&!G.hop)pz-=snore()*2.3*(1+.8*hard());
   if(G.rope||G.hop){G.vx=G.vz=0;if(G.rope)roped(dt);else hopping(dt);if(G.mode!=='play')return;if(G.rope&&Math.hypot(inp.x,inp.z)>.1)G.ang=Math.atan2(inp.x,G.rope.uv?inp.z:-1)}else{G.x+=(G.vx+px)*dt;G.z+=(G.vz+pz)*dt;
