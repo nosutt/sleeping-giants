@@ -1536,8 +1536,8 @@ function actors(dt){const C=CACT,dx=V.x-C.x,dz=V.z-C.z,d=Math.hypot(dx,dz);C.coo
   let sp=10;
   if(save.friend){ // tags along
     {const e=C.say??=(()=>{const q=document.createElement('div');q.style.cssText='position:fixed;left:12px;right:12px;bottom:150px;text-align:center;font:600 15px system-ui;color:#eaffd8;text-shadow:0 2px 6px #000,0 0 3px #000;pointer-events:none;z-index:3';document.body.appendChild(q);return q})();
-      C.chat=(C.chat??9)-dt;if(C.chat<=0){const full=G.bag.length>5,L=full?['I’m not carrying your loot.','Your pack is clanking. Just saying.','Don’t look at me. I’m not carrying that.']:['Thanks for the cat.','This is so embarrassing.','Nobody saw the barrel. Right?','The cat says hello.','I’m not carrying your loot.'];
-        C.line=((C.line??-1)+1)%L.length;e.textContent=`${Qs.knight?'Sir Cactus':'Cactus'}: “${L[C.line%L.length]}”`;e.hidden=false;C.chat=16+Math.random()*14;C.hush=4}
+      C.chat=(C.chat??18)-dt;if(C.chat<=0){const full=G.bag.length>5,L=full?['I’m not carrying your loot.','Your pack is clanking. Just saying.','Don’t look at me. I’m not carrying that.']:Qs.armor?['Thanks for the cat.','Has anyone seen my clothes?',...(Qs.sword?[]:['I left my sword around here somewhere, I know it.']),'The cat says hello.','I’m not carrying your loot.']:['Thanks for the cat.','This is so embarrassing.','The cat says hello.','I’m not carrying your loot.'];
+        C.line=((C.line??-1)+1)%L.length;e.textContent=`${Qs.knight?'Sir Cactus':'Cactus'}: “${L[C.line%L.length]}”`;e.hidden=false;C.chat=32+Math.random()*28;C.hush=4}
       if((C.hush-=dt)<=0)e.hidden=true}
     if(d>90&&!V.air){C.x=V.x-Math.sin(G.ang)*7;C.z=V.z-Math.cos(G.ang)*7}
     // stands easy inside his circle, only comes along once you leave it
@@ -1794,14 +1794,15 @@ function qStep(dt){
   if(Qs.sword)qSwordInHand();else if(QR.sword?.userData.held){QR.sword.userData.held.removeFromParent();QR.sword.userData.held=null;QR.sword.visible=true}
   if(QR.knight&&Qs.knight){const run=Math.hypot(CACT.x-(QR.px??CACT.x),CACT.z-(QR.pz??CACT.z))>dt*2;QR.legs.forEach((l,i)=>l.rotation.x=run&&mv?Math.sin(c*11+i*Math.PI)*.7:0);QR.px=CACT.x;QR.pz=CACT.z}
   if(valley&&G.mode==='play'){
+    if(Qs.sword&&!Qs.tale&&!QR.sc){Qs.tale=1;store();qSay('Sir Cactus: “Long ago my castle stood at the heart of this valley, and its light was our beacon to the stars.”');qSay('“Then the giants grew hungry. They swallowed our good king, his court and our light. We have drifted, lost, ever since.”');qSay('“A sword cannot steer us home. Someone small and brave must leap off the edge of the world, and ask for help below.”')}
     if(Qs.crown&&!Qs.sword){if(Qs.knight){if(!QR.sc&&!G.cut&&!V.air){swordScene();return}}else if(!QR.needK){QR.needK=1;qSay('The barrier is down, but the sword wants a knight. Sir Cactus needs a cat first.')}}
     const near=(o,r)=>Math.hypot(V.x-o.x,V.z-o.z)<r;
-    if(Qs.armor&&!Qs.knight){if(save.friend&&Math.hypot(V.x-CACT.x,V.z-CACT.z)<14){Qs.knight=1;store();snd.win();burst(CACT.x,CACT.g.position.y+4,CACT.z,0xffe080,50);say('The barrel comes off. Armor on. “…Sir Cactus, at your service. Don’t tell anyone about the barrel.”',7)}
+    if(Qs.armor&&!Qs.knight){if(save.friend&&Math.hypot(V.x-CACT.x,V.z-CACT.z)<14){Qs.knight=1;store();snd.win();burst(CACT.x,CACT.g.position.y+4,CACT.z,0xffe080,50);say('The barrel comes off. Armor on. “…Sir Cactus, at your service.”',7)}
       else if(!save.friend&&near(CACT,9)&&!QR.told){QR.told=1;qSay('This armor needs a knight. He is prickly… but he does love a cat.')}}
     // the sword
     if(!Qs.crown){const F=SPOTS.find,dx=V.x-F.x,dz=V.z-F.z,d=Math.hypot(dx,dz);if(d<8.9&&V.y<terr(F.x,F.z)+9){V.x=F.x+dx/(d||1)*8.9;V.z=F.z+dz/(d||1)*8.9}
       if(d<11){if(!QR.gate){QR.gate=1;say('A golden barrier. “BY ORDER OF KING WADDLES: pick me clean first.”',5)}}else if(d>16)QR.gate=0}
-    else if(!Qs.sword){if(near(SPOTS.find,13)){if(Qs.knight&&Math.hypot(CACT.x-SPOTS.find.x,CACT.z-SPOTS.find.z)<30){Qs.sword=1;store();snd.win();setTimeout(()=>snd.tone(900,1.4,'sine',.35,1600),300);burst(SPOTS.find.x,terr(SPOTS.find.x,SPOTS.find.z)+6,SPOTS.find.z,0xffe080,60);say('Sir Cactus pulls the sword free! “With this I can call my castle.”',7)}
+    else if(!Qs.sword){if(near(SPOTS.find,13)){if(Qs.knight&&Math.hypot(CACT.x-SPOTS.find.x,CACT.z-SPOTS.find.z)<30){Qs.sword=1;store();snd.win();setTimeout(()=>snd.tone(900,1.4,'sine',.35,1600),300);burst(SPOTS.find.x,terr(SPOTS.find.x,SPOTS.find.z)+6,SPOTS.find.z,0xffe080,60);say('Sir Cactus pulls the sword free!',4)}
       else if(!QR.told2){QR.told2=1;say('The sword won’t budge for a mole. It wants a knight.',4)}}else QR.told2=0}
     if(!V.air&&!Qs.pet&&near(SPOTS.axo,11))V.ctx='axo';
   }
@@ -1873,7 +1874,7 @@ function scStep(dt){const s=QR.sc;s.t+=dt;const t=s.t,F=SPOTS.find;if(G.msgT>0&&
   const u=ss(2.4,4.6,t);CACT.x=lerp(s.a.x,s.b.x,u);CACT.z=lerp(s.a.z,s.b.z,u);CACT.g.position.set(CACT.x,terr(CACT.x,CACT.z),CACT.z);CACT.g.rotation.y=u<1?Math.atan2(s.b.x-s.a.x,s.b.z-s.a.z):Math.atan2(F.x-CACT.x,F.z-CACT.z);
   qKnight();if(QR.legs)QR.legs.forEach((l,i)=>l.rotation.x=u>0&&u<1&&opt.motion?Math.sin(t*11+i*Math.PI)*.7:0);
   if(t>2.5&&!s.a1){s.a1=1;say('Sir Cactus: “Stand back, small digger.”',2.6)}
-  if(t>5.4&&!Qs.sword){Qs.sword=1;store();qSwordInHand();snd.win();setTimeout(()=>snd.tone(900,1.4,'sine',.35,1600),300);burst(F.x,s.fy+6,F.z,0xffe080,70);say('He pulls the sword free! “With this I can call my castle.”',5)}
+  if(t>5.4&&!Qs.sword){Qs.sword=1;store();qSwordInHand();snd.win();setTimeout(()=>snd.tone(900,1.4,'sine',.35,1600),300);burst(F.x,s.fy+6,F.z,0xffe080,70);say('He pulls the sword free!',4)}
   if(QR.hand)QR.hand.rotation.x=-2.5*ss(5.4,6.1,t);
   if(t>5.4)CACT.g.rotation.y=lerp(CACT.g.rotation.y,Math.atan2(s.to.x-CACT.x,s.to.z-CACT.z),ss(5.6,6.4,t));
   if(t>9){QR.sc=null;if(QR.hand)QR.hand.rotation.x=0;if(QR.dome){QR.dome.visible=false;QR.dome.scale.set(1,1,1)}for(const i of['hud','act','gear','stick'])$(i).style.visibility=''}}
