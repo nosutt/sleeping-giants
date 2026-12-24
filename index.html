@@ -50,6 +50,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #earT div{height:18px;margin-top:4px;background:var(--deep);border-radius:9px;overflow:hidden}
 #earT i{display:block;height:100%}
 #wakeB{position:fixed;right:12px;top:96px;min-height:44px;padding:4px 14px 0;border-radius:22px;background:#c8435a;font-size:14px}
+#gulped{position:fixed;left:24px;right:24px;top:34%;z-index:51;visibility:hidden;pointer-events:none;text-align:center;color:#fff3dc;font-size:19px;font-weight:700;line-height:1.35}#gulped b{display:block;font-size:30px;font-weight:900;margin-bottom:14px;color:#ffb3c8;line-height:1.15}
 #fade{position:fixed;inset:0;background:#060918;opacity:0;pointer-events:none}
 #gear{position:fixed;left:12px;bottom:12px;min-height:44px;padding:4px 16px 0;border-radius:22px;background:#0b1026cc;font-size:14px}
 #opts{position:fixed;left:12px;bottom:64px;display:flex;flex-direction:column;gap:8px}
@@ -100,6 +101,7 @@ h2{font-weight:900;font-size:34px;line-height:1;margin:0 0 6px}
 <div id="bhp" hidden><span>Button</span><div><i></i></div></div>
 <div class="sheet" id="deadS" hidden><div class="in"><p id="deadN" style="text-align:center;margin:0;font-size:19px;font-weight:900;color:#fff3dc"></p><h2>continue?</h2><button class="go" id="contB">Continue</button></div></div>
 <div id="jaws"></div>
+<div id="gulped"><b></b><span>You were eaten and came out the other end.<br>Tonight's loot is lost. It's a new day.</span></div>
 <div id="fade"></div>
 <div class="sheet" id="roundS" hidden style="background:#0d1430ee;justify-content:center"><div class="in"><h2>The valley is picked clean</h2><p id="roundT"></p><button class="go" id="nextRound">Start the next round</button></div></div>
 <div class="sheet" id="start">
@@ -137,7 +139,7 @@ const TUNE={
   flossSwings:9, flossTooFast:.2, flossSnapNoise:0,
   drillNoise:[9,30], flossNoise:0, digNoise:6, missNoise:13, noiseFade:6,
   gulpEvery:[16,24], gulpWarn:2.8, gulpLast:3, gulpPull:8.2, gulpPullPerItem:.35,
-  wakeSeconds:8, jobPay:40, allCleanBonus:120, treasurePay:[45,60,90,130,260],
+  wakeSeconds:10, jobPay:40, allCleanBonus:120, treasurePay:[45,60,90,130,260],
   // stomach and throat
   acidSeconds:54, acidEats:2.4, stomachClock:.45, bootsHelp:.6,
   climbStep:5.6, climbSlip:4, rippleEvery:3.1, rippleDrop:28,
@@ -770,13 +772,13 @@ function hopping(dt){
 // ---------- not fast enough: the mouth closes, and you come out the other end ----------
 const poo=new T.Group();valleyG.add(poo);poo.visible=false;{const m=mat(0x7a4a2a,{roughness:.55});for(const[r,y]of[[1.15,.2],[.82,.72],[.5,1.15]])ball(r,m,poo,0,y,0).scale.y=.55;ball(.2,m,poo,.1,1.45,0)}
 function swallowed(why){
-  if(G.mode==='closing')return;G.mode='closing';G.close={t:0,why,done:false};G.roll=null;G.rope=G.hop=null;G.hold=false;for(const i of['act','swing','prog','acidm','wakeB','stick'])$(i).hidden=true;sid=null;inp.x=inp.z=0;say(why,2);snd.tone(140,1.6,'sawtooth',.5,35)}
+  if(G.mode==='closing')return;G.mode='closing';G.close={t:0,why,done:false,y:G.wake?86.7*(1-Math.min(1,G.wake/G.wakeMax)):96,d:G.wake?0:2.6};G.roll=null;G.rope=G.hop=null;G.hold=false;for(const i of['act','swing','prog','acidm','wakeB','stick'])$(i).hidden=true;sid=null;inp.x=inp.z=0;say(why,2);snd.tone(140,1.6,'sawtooth',.5,35)}
 function closing(dt){
-  const c=G.close;c.t+=dt;const k=ss(0,3.8,c.t),j=$('jaws');j.style.visibility='visible';j.style.transform=`translateY(${(k-1)*96}%)`;j.style.opacity=c.t>4.8?1-ss(4.8,5.8,c.t):1;
-  if(c.t>4.4&&!c.done){c.done=true;const g=giant();G.bag.length=Math.min(G.bag.length,G.bag0);newDay();store();
+  const c=G.close;c.t+=dt;const k=ss(0,c.d?3.8:1.2,c.t),j=$('jaws'),n=$('gulped'),out=1-ss(6,7,c.t);j.style.visibility='visible';j.style.transform=`translateY(${(k-1)*c.y}%)`;j.style.opacity=out;n.firstChild.textContent=c.why;n.style.visibility=c.t>c.d?'visible':'hidden';n.style.opacity=ss(c.d,c.d+.6,c.t)*out;
+  if(c.t>5.6&&!c.done){c.done=true;const g=giant();G.bag.length=Math.min(G.bag.length,G.bag0);newDay();store();
     let p=toWorld(g,0,0,g.a.cz-g.a.rz-9);if(Math.max(Math.abs(p[0]),Math.abs(p[2]))>420)p=toWorld(g,g.a.cx+g.a.rx+10,0,g.a.cz);
     G.place='valley';G.wake=0;Object.assign(V,{x:p[0],z:p[2],y:land3(p[0],p[2]),vx:0,vy:0,vz:0,air:false,glide:false,cling:false,cp:.3,cy:g.r+Math.PI,free:2});G.ang=g.r+Math.PI;first=true;poo.visible=true;poo.position.set(p[0]+1.6,V.y,p[2]+.8);$('msg').textContent=''}
-  if(c.t>5.8){j.style.visibility='hidden';G.close=null;G.mode='play';$('act').hidden=false;say(`You wake behind ${giant().name}. It's night ${save.night}. Don't ask how. Tonight's loot is gone.`,5)}
+  if(c.t>7){j.style.visibility=n.style.visibility='hidden';G.close=null;G.mode='play';$('act').hidden=false;say(`You wake behind ${giant().name}. It's night ${save.night}. Don't ask how. Tonight's loot is gone.`,5)}
 }
 
 // ---------- the ear: a 3D cut-away canal, drawn from Noah's sketch, with real falling and sticky walls ----------
@@ -1169,7 +1171,7 @@ function step(dt){
   if(G.place==='valley'&&(G.mode==='play'||G.mode==='wait'))valley(dt);else if(G.mode==='dead'){}else if(G.mode==='play')G.place==='climb'?climb(dt):G.place==='ear'?ear(dt):G.place==='belly'?stomach(dt):play(dt);
   else if(G.mode==='wriggle')wriggling(dt);else if(G.mode==='sink'){G.fly+=dt;if(G.fly>1.1)land()}
   if(save.hp<=0&&G.mode==='play'&&!G.cut)die();
-  G.shake=Math.max(0,G.shake-dt);G.wince=Math.max(0,(G.wince||0)-dt);if(G.mode==='closing')closing(dt);tumbling(dt);
+  G.shake=Math.max(0,G.shake-dt);G.wince=Math.max(0,(G.wince||0)-dt);if(G.mode==='closing')closing(dt);else{const j=$('jaws'),w=G.wake&&G.mode!=='dead';j.style.visibility=w?'visible':'hidden';if(w){j.style.opacity=1;j.style.transform=`translateY(${-86.7*(1-Math.min(1,G.wake/G.wakeMax))}%)`}}tumbling(dt);
   for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy-=16*dt;b.m.position.x+=b.vx*dt;b.m.position.y+=b.vy*dt;b.m.position.z+=b.vz*dt;b.m.rotation.x+=dt*(b.spin?4:9);b.m.rotation.y+=dt*6;if(b.t<=0){S.remove(b.m);bits.splice(i,1)}}
 }
 function valley(dt){
