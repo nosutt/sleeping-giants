@@ -454,10 +454,12 @@ function buddyStep(dt){
     BB.still=Math.hypot(V.vx,V.vz)>1?0:BB.still+dt;
     const far=Math.hypot(V.x-buddy.position.x,V.z-buddy.position.z);
     if(far>160&&!V.air)buddy.position.set(V.x-Math.sin(G.ang)*5.5,land3(V.x-Math.sin(G.ang)*5.5,V.z-Math.cos(G.ang)*5.5),V.z-Math.cos(G.ang)*5.5);
-    if(BB.still<2){const fx=-Math.sin(V.cy),fz=-Math.cos(V.cy),rx=-fz,rz=fx,ox=buddy.position.x-V.x,oz=buddy.position.z-V.z,l=Math.hypot(ox,oz)||1;
+    if(far>13)BB.come=1;else if(far<7)BB.come=0;
+    if(BB.come){const fx=-Math.sin(V.cy),fz=-Math.cos(V.cy),rx=-fz,rz=fx,ox=buddy.position.x-V.x,oz=buddy.position.z-V.z,l=Math.hypot(ox,oz)||1;
       let along=ox/l*4.6*fx+oz/l*4.6*fz,lat=ox/l*4.6*rx+oz/l*4.6*rz;
       if(along<.8&&Math.abs(lat)<3){lat=lat<0?-3:3;along=Math.max(along,-1.2)} // never between you and the camera
       tx=V.x+fx*along+rx*lat;tz=V.z+fz*along+rz*lat;sp=far>9?30:18;BB.t=0;BB.x=buddy.position.x;BB.z=buddy.position.z}
+    else if(BB.still<2){tx=BB.x=buddy.position.x;tz=BB.z=buddy.position.z;sp=0;BB.t=0}
     else{BB.t-=dt;if(BB.t<=0){BB.t=rnd(2,5);for(let i=0;i<8;i++){const a=rnd(6.28),r=rnd(4,10),x=V.x+Math.sin(a)*r,z=V.z+Math.cos(a)*r;if((lakeD(x,z)>33||terr(x,z)>WATER+.3)&&Math.abs(land3(x,z)-land3(V.x,V.z))<2.5){BB.x=x;BB.z=z;break}}}tx=BB.x;tz=BB.z;sp=2.4}
     gy=Math.max(land3(buddy.position.x,buddy.position.z),wfl(buddy.position.x,buddy.position.z))}
   const dx=tx-buddy.position.x,dz=tz-buddy.position.z,d=Math.hypot(dx,dz),step=d<.12?0:Math.min(d*ease(dt,inMouth?8:3.5),sp*dt),k=step/(d||1);
@@ -977,9 +979,11 @@ const coinGeo=new T.CylinderGeometry(.24,.24,.06,9),coinM=new T.MeshStandardMate
 function ride(dt,m,mx,mz){const x=V.x,z=V.z;
   if(G.mode!=='play'||V.cling||Math.hypot(x,z)>RIM-8||furn(x,z)&&!pileY(x,z)||wfl(x,z)>land3(x,z)){V.slide=false;return false}
   const h=(a,b)=>land3(a,b),gx=clamp((h(x+.9,z)-h(x-.9,z))/1.8,-1.8,1.8),gz=clamp((h(x,z+.9)-h(x,z-.9))/1.8,-1.8,1.8),g=Math.hypot(gx,gz);
-  if(!V.slide){if(!(m>.1&&g>.3&&-(mx*gx+mz*gz)/(g*m)>.45&&V.y<h(x,z)+.5))return false;V.slide=true;V.slow=0;snd.tone(520,.35,'sawtooth',.07,160)}
-  V.vx+=(-gx*30+mx*11-V.vx*.7)*dt;V.vz+=(-gz*30+mz*11-V.vz*.7)*dt;let v=Math.hypot(V.vx,V.vz);if(v>27){V.vx*=27/v;V.vz*=27/v;v=27}
-  V.slow=g<.14||v<3?V.slow+dt:0;if(V.slow>.45||v<1){V.slide=false;return false}
+  // judge the lie of the hill over a few paces, so ripples don't count
+  const lx=(h(x+2.5,z)-h(x-2.5,z))/5,lz=(h(x,z+2.5)-h(x,z-2.5))/5,lg=Math.hypot(lx,lz);
+  if(!V.slide){const walk=m>.1&&lg>.085&&-(mx*lx+mz*lz)/(lg*m)>.3,loose=m<.1&&lg>.3&&!G.lounge;if(!((walk||loose)&&V.y<h(x,z)+.6&&h(x-lx/lg*4,z-lz/lg*4)<V.y-.3))return false;V.slide=true;V.rt=0;const k=Math.max(6,Math.hypot(V.vx,V.vz));V.vx=-lx/lg*k;V.vz=-lz/lg*k;V.slow=0;snd.tone(520,.35,'sawtooth',.07,160)}
+  V.rt+=dt;V.vx+=(-gx*36+mx*10-V.vx*.42)*dt;V.vz+=(-gz*36+mz*10-V.vz*.42)*dt;let v=Math.hypot(V.vx,V.vz);if(v>27){V.vx*=27/v;V.vz*=27/v;v=27}
+  V.slow=lg<.06||v<3?V.slow+dt:0;if(V.slow>.8&&V.rt>.9||v<1.2||m>.1&&(mx*lx+mz*lz)/m>.12&&V.rt>.4){V.slide=false;return false}
   G.ang=Math.atan2(V.vx,V.vz);const nx=x+V.vx*dt,nz=z+V.vz*dt,ng=h(nx,nz);
   if(ng>V.y+1.1||wfl(nx,nz)>ng){V.vx*=.2;V.vz*=.2;V.slide=false;return true}
   V.x=nx;V.z=nz;if(ng<V.y-1.6){V.air=true;V.vy=0;V.slide=false;return true}V.y=ng;
@@ -1298,7 +1302,7 @@ function draw(dt){
 }
 function drawValley(dt,c,mv,tall,menu,sh){orbit();for(const w of WOODS)w.m.visible=!!V.space||Math.hypot(w.x-V.x,w.z-V.z)<(V.glide||V.air?430:300);
   const run=V.air?0:Math.hypot(V.vx,V.vz);let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.y+=da*ease(dt,V.glide?5:12);if(G.mode==='menu')mole.rotation.y=HR;pose(dt,V.cling?0:run,V.glide,V.cling);
-  mole.position.set(V.x,V.y,V.z);mole.rotation.order=V.slide?'YXZ':'XYZ';mole.rotation.z=V.glide?clamp(-da*1.2,-.5,.5):0;mole.rotation.x=0;if(V.slide){V.tum=(V.tum||0)+Math.hypot(V.vx,V.vz)*dt/1.5;mole.rotation.x=V.tum;mole.rotation.z=0;_v.set(0,1.5,0).applyEuler(mole.rotation);mole.position.x-=_v.x;mole.position.y+=1.5-_v.y;mole.position.z-=_v.z;armG.forEach(a=>{a.rotation.x=-2.4})}else V.tum=0;
+  mole.position.set(V.x,V.y,V.z);mole.rotation.order=V.slide?'YXZ':'XYZ';mole.rotation.z=V.glide?clamp(-da*1.2,-.5,.5):0;mole.rotation.x=0;if(V.slide){V.wasRoll=1;V.tum=(V.tum||0)+Math.max(7,Math.hypot(V.vx,V.vz))*dt/1.45;mole.scale.set(1.08,.78,1.08);mole.rotation.x=V.tum;mole.rotation.z=0;_v.set(0,1.5,0).applyEuler(mole.rotation);_v.multiplyScalar(.78);mole.position.x-=_v.x;mole.position.y+=1.5-_v.y;mole.position.z-=_v.z;armG.forEach(a=>{a.rotation.x=-2.4})}else{V.tum=0;if(V.wasRoll){V.wasRoll=0;mole.scale.setScalar(1)}}
   if(V.glide){wing.position.y=3.75+(mv?Math.sin(c*5)*.04:0);hang(V.x,V.y,V.z,mole.rotation.y,mole.rotation.z,1+.07*save.wing)}
   if(G.wr&&G.wr.t>.45){const k=ss(.45,.8,G.wr.t);mole.rotation.order='YXZ';mole.rotation.set(k*1.5,GIANTS[G.wr.i].g.rotation.y+Math.PI,mv?Math.sin(G.wr.t*22)*.22*k:0);const slip=1-.6*ss(1,1.75,G.wr.t);mole.scale.set((1+.12*k)*slip,slip,(1-.35*k)*slip)}
   lounging(c,mv);
@@ -1461,9 +1465,8 @@ function actors(dt){const C=CACT,dx=V.x-C.x,dz=V.z-C.z,d=Math.hypot(dx,dz);C.coo
         C.line=((C.line??-1)+1)%L.length;e.textContent=`Cactus: “${L[C.line%L.length]}”`;e.hidden=false;C.chat=16+Math.random()*14;C.hush=4}
       if((C.hush-=dt)<=0)e.hidden=true}
     if(d>90&&!V.air){C.x=V.x-Math.sin(G.ang)*7;C.z=V.z-Math.cos(G.ang)*7}
-    let nx=cam.position.x-V.x,nz=cam.position.z-V.z;const n=Math.hypot(nx,nz)||1;nx/=n;nz/=n;const along=-dx*nx-dz*nz,lat=-dx*nz+dz*nx;
-    if(along>-4&&along<24&&Math.abs(lat)<9){const q=lat<0?-1:1;C.h=Math.atan2(nz*q-nx*.2,-nx*q-nz*.2);sp=16}
-    else if(d<15){sp=9;C.h=Math.atan2(-dx,-dz)}else{sp=d>21?Math.min(18,(d-19)*2):0;if(sp)C.h=Math.atan2(dx,dz)}}
+    // stands easy inside his circle, only comes along once you leave it
+    if(d>20)C.come=1;else if(d<13)C.come=0;C.h=Math.atan2(dx,dz);sp=C.come?clamp((d-11)*2,6,18):0}
   else{
     // chasing: you are close and heading his way
     if(!C.charge&&!C.cool&&d<17&&-(V.vx*dx+V.vz*dz)/(d||1)>3.5)C.charge=1.6;
