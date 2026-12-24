@@ -402,8 +402,8 @@ function buddyStep(dt){
     if(G.mode==='play'){BB.t-=dt;const R0=BR*.7;
       if(BB.t<=0){BB.t=rnd(.3,.8);const a=rnd(6.28);BB.x=clamp(G.x+Math.sin(a)*rnd(2,5),-R0,R0);BB.z=clamp(G.z+Math.cos(a)*rnd(2,4),-R0*.6,R0)}
       const dx=BB.x-buddy.position.x,dz=BB.z-buddy.position.z,d=Math.hypot(dx,dz),k=Math.min(1,7*dt/(d||1));buddy.position.x+=dx*k;buddy.position.z+=dz*k;buddy.rotation.y=d>.4?Math.atan2(dx,dz):buddy.rotation.y+dt*14;
-      BB.hp-=dt/(B(buddy.position.x,buddy.position.z)<G.acid?18:32);
-      if(BB.warned<1){BB.warned=1;say('WARNING! Button fell in too, and mushrooms digest fast. Get him out!',5);snd.tone(700,.5,'square',.3,400)}
+      if(!calm())BB.hp-=dt/(B(buddy.position.x,buddy.position.z)<G.acid?18:32);
+      if(calm()){if(!BB.warned){BB.warned=2;say('A calm tummy. Button splashes about, perfectly safe.',4)}}else if(BB.warned<1){BB.warned=1;say('WARNING! Button fell in too, and mushrooms digest fast. Get him out!',5);snd.tone(700,.5,'square',.3,400)}
       else if(BB.hp<.35&&BB.warned<2){BB.warned=2;say('Button is melting! GET OUT!',3);snd.tone(800,.6,'square',.3,400)}
       save.bhp=BB.hp;if(BB.hp<=0){loseButton();return}}
     buddy.position.y=Math.max(B(buddy.position.x,buddy.position.z),G.acid-.9);hop.position.y=mv?Math.abs(Math.sin(c*13))*1.1:0;return}
@@ -1047,7 +1047,7 @@ function drawBelly(dt,c,mv,tall,sh){
     look.x=lerp(look.x,0,ease(dt,4));look.y=lerp(look.y,y+2,ease(dt,5));look.z=lerp(look.z,TCZ-2,ease(dt,4));cam.fov=tall?60:48;cam.position.set(look.x+rnd(-sh,sh),look.y+4+rnd(-sh,sh),TCZ+(tall?14:12));cam.updateProjectionMatrix();cam.lookAt(look);return}
   const run=G.air?0:Math.hypot(G.vx,G.vz);mole.rotation.x=mole.rotation.z=0;let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.y+=da*ease(dt,12);pose(dt,run,G.glide,G.cling);
   mole.position.set(G.x,G.y,G.z);glider.visible=G.glide;if(G.glide){hang(G.x,G.y,G.z,mole.rotation.y,0,1)}
-  acid.position.y=G.acid+(mv?Math.sin(c*1.4)*.05:0);{const cm=calm();acid.visible=!cm;pondG.visible=cm;if(cm)pond(c,mv,dt)}
+  acid.position.y=G.acid+(mv?Math.sin(c*1.4)*.05:0);{const cm=calm();acid.visible=!cm;pondG.visible=cm;swamp(cm);if(cm)pond(c,mv,dt)}
   bubbles.forEach((b,i)=>{const f=((mv?c*.4:0)+i*.37)%1;b.position.y=G.acid-.15+f*.3;b.visible=!calm()&&G.acid>B(b.position.x,b.position.z);b.scale.setScalar(f<.9?.4+f:.01)});
   for(const j of G.loot){if(j.k==='pry'){j.wob=Math.max(0,j.wob-dt*1.6);const rock=(G.swing&&G.swing.j===j&&mv?Math.sin(G.swing.t)*.09*(1+j.hits*.5):0)+(mv?Math.sin(c*26)*j.wob*.2:0);
       if(j.pop){j.pop=Math.min(1,j.pop+dt*1.8);const k=j.pop;j.box.position.y=1.05+k*.45+Math.sin(k*Math.PI)*1.8;j.box.rotation.set(0,mv?Math.sin(k*Math.PI)*.8:0,0);j.lid.rotation.x=-1.9*ss(.35,1,k)}
@@ -1174,7 +1174,7 @@ function valley(dt){
 function play(dt){
   G.t+=dt;const belly=G.place==='belly',W=weight(),raft=belly?raftAt(G.x,G.z):null,feetY=belly?Math.max(B(G.x,G.z),raft?Math.min(G.acid,raft.max)+raft.top:-9):0,wade=belly&&feetY<G.acid-.12;G.raft=raft;G.wade=wade;
   const sp=TUNE.speed*(1+.08*save.paws)/(1+W*TUNE.weightSlow)*(wade?Math.min(.9,.55+.07*save.boots):1);
-  if(belly){G.acid=Math.min(3.3,G.acid+4/(TUNE.acidSeconds*(1-.3*hard()))*dt);
+  if(belly){if(!calm())G.acid=Math.min(3.3,G.acid+4/(TUNE.acidSeconds*(1-.3*hard()))*dt);
     if(wade){G.acidT+=dt;if(G.acidT>acidTime()){G.acidT=0;if(G.bag.length){const v=G.bag.pop();say('The acid ate your '+gemKinds[v].n+'!',1.6);snd.tone(300,.4,'sawtooth',.25,70)}}}else G.acidT=Math.max(0,G.acidT-dt*1.6)}
   let pull=0;if(!belly&&woe('gulp'))G.gulp-=dt;
   if(!belly&&G.gulp<=0){const q=-G.gulp;if(q<TUNE.gulpWarn){if(!G.warned){G.warned=true;say('He is about to swallow! Lasso a tooth or the hanging ball.',TUNE.gulpWarn);snd.tone(70,1.6,'sawtooth',.4,130)}}
@@ -1241,7 +1241,7 @@ function pose(dt,run,fly,cling){const c=G.clock,mv=opt.motion,s=Math.sin(c*14)*c
 function draw(dt){
   size();const c=G.clock,mv=opt.motion,tall=wd<ht,P=G.place,out=P==='valley',belly=P==='belly',clm=P==='climb',menu=G.mode==='menu';
   const inE=P==='ear'&&!!E;earG.visible=inE;valleyG.visible=out;mouthG.visible=P==='mouth';bellyG.visible=belly||clm;climbG.visible=false;wind.value=mv?c:0;
-  S.background.setHex(out?0x3a2a50:belly||clm?0x1a0b18:0x0a0818);S.fog.color.setHex(out?0x9a6a80:belly||clm?0x1a0b18:0x0a0818);S.fog.near=out?90:40;S.fog.far=out?1100:75;if(belly||clm){S.background.setHex(0x3c1244);S.fog.color.setHex(0x4a2a6a);S.fog.near=24;S.fog.far=62}if(inE){S.background.setHex(0x3a1020);S.fog.near=60;S.fog.far=110}
+  S.background.setHex(out?0x3a2a50:belly||clm?0x1a0b18:0x0a0818);S.fog.color.setHex(out?0x9a6a80:belly||clm?0x1a0b18:0x0a0818);S.fog.near=out?90:40;S.fog.far=out?1100:75;if(belly&&calm()){S.background.setHex(0x12301f);S.fog.color.setHex(0x2c5a3c);S.fog.near=45;S.fog.far=120}else if(belly||clm){S.background.setHex(0x3c1244);S.fog.color.setHex(0x4a2a6a);S.fog.near=24;S.fog.far=62}if(inE){S.background.setHex(0x3a1020);S.fog.near=60;S.fog.far=110}
   glider.visible=out&&V.glide;harness.visible=(out&&V.glide)||(belly&&G.glide);upper.visible=P==='mouth'&&(G.jawY??8)<7.8;upper.position.y=(G.jawY??8)+1;if(G.rope&&G.rope.uv&&G.rope.t>.22){_a.copy(mole.position);_a.y+=HAND;_a.sub(UV).normalize();uvula.quaternion.setFromUnitVectors(_v.set(0,-1,0),_a)}else uvula.rotation.set(mv?Math.sin(c*1.5)*.08-(G.pull?.5:0):0,0,mv?Math.sin(c*1.1)*.07:0);
   bigDrill.visible=P==='mouth'&&G.doing==='drill'&&!!G.lock;
   if(bigDrill.visible){const j=G.lock,t=j.t,tip=_v.set(t.x*.99,H(t.x,t.z)-.4+t.h*(1.12-.22*j.p),t.z*.99),to=_s.set(-Math.sign(t.x)*1.5,1,.15);bigDrill.quaternion.setFromUnitVectors(_a.set(0,1,0),to.normalize());bigDrill.position.copy(tip);bigDrill.position.x+=rnd(-.04,.04);bigDrill.position.y+=rnd(-.04,.04);spin.rotation.y=c*26;bigDrill.scale.setScalar(1.45)}
@@ -1308,7 +1308,7 @@ function drawInside(dt,c,mv,tall,belly,clm,br,sh){
   if(!clm&&!belly&&G.wake===0&&G.mode==='play'){}
   if(G.mode==='sink'){mole.position.y-=G.fly*G.fly*7;mole.position.z-=G.fly*2.6;mole.rotation.y+=dt*9;mole.rotation.x=G.fly*2}
   if(clm){const k=clamp((c-G.tapT)*7),L=G.h*CY-(1-k)*.25,x=(G.steps%2?.3:-.3)*k;mole.position.copy(SU).multiplyScalar(L).addScaledVector(SN,wav(L,x/4.4)+.12).setX(x);G.ang=Math.PI;mole.quaternion.setFromRotationMatrix(_m4.makeBasis(_v.set(-1,0,0),SU,_s.copy(SN).negate()));body.rotation.set(0,0,(G.steps%2?.16:-.16)*k);ripple.visible=G.rip!==null;if(G.rip!==null)ripple.position.copy(SU).multiplyScalar(G.rip*CY+.8)}
-  if(belly){const cm=calm();acid.visible=!cm;pondG.visible=cm;if(cm)pond(c,mv,dt);bubbles.forEach(b=>b.visible=!cm);acid.position.y=G.acid+(mv?Math.sin(c*1.4)*.03:0);floats.forEach((f,i)=>{const g=f.g;g.position.y=Math.min(G.acid,f.max)+.08-f.dip+(mv?Math.sin(c*1.6+i*2)*.05:0);g.rotation.set(mv?Math.sin(c*1.1+i)*.05:0,i*1.3+(mv?Math.sin(c*.3+i)*.2:0),mv?Math.cos(c*1.3+i)*.05:0)});
+  if(belly){const cm=calm();acid.visible=!cm;pondG.visible=cm;swamp(cm);if(cm)pond(c,mv,dt);bubbles.forEach(b=>b.visible=!cm);acid.position.y=G.acid+(mv?Math.sin(c*1.4)*.03:0);floats.forEach((f,i)=>{const g=f.g;g.position.y=Math.min(G.acid,f.max)+.08-f.dip+(mv?Math.sin(c*1.6+i*2)*.05:0);g.rotation.set(mv?Math.sin(c*1.1+i)*.05:0,i*1.3+(mv?Math.sin(c*.3+i)*.2:0),mv?Math.cos(c*1.3+i)*.05:0)});
     bubbles.forEach((b,i)=>{const f=((mv?c*.45:0)+i*.37)%1;b.position.y=G.acid-.1+f*.22;b.scale.setScalar(f<.9?.4+f:.01)});
     for(const j of G.loot)if(!j.done&&j.k==='dig'){const e=j.g.getObjectByName('spark');e.rotation.y=c*2;j.g.scale.setScalar(1-.45*j.p);e.visible=j.g.position.y>G.acid-.3}}
   // camera
@@ -1424,7 +1424,9 @@ function actors(dt){const C=CACT,dx=V.x-C.x,dz=V.z-C.z,d=Math.hypot(dx,dz);C.coo
   let sp=10;
   if(save.friend){ // tags along
     if(d>90&&!V.air){C.x=V.x-Math.sin(G.ang)*7;C.z=V.z-Math.cos(G.ang)*7}
-    sp=d>6?Math.min(18,(d-5)*2):0;if(sp)C.h=Math.atan2(dx,dz)}
+    let nx=cam.position.x-V.x,nz=cam.position.z-V.z;const n=Math.hypot(nx,nz)||1;nx/=n;nz/=n;const along=-dx*nx-dz*nz,lat=-dx*nz+dz*nx;
+    if(along>-4&&along<24&&Math.abs(lat)<9){const q=lat<0?-1:1;C.h=Math.atan2(nz*q-nx*.2,-nx*q-nz*.2);sp=16}
+    else if(d<15){sp=9;C.h=Math.atan2(-dx,-dz)}else{sp=d>21?Math.min(18,(d-19)*2):0;if(sp)C.h=Math.atan2(dx,dz)}}
   else{
     // chasing: you are close and heading his way
     if(!C.charge&&!C.cool&&d<17&&-(V.vx*dx+V.vz*dz)/(d||1)>3.5)C.charge=1.6;
@@ -1450,8 +1452,23 @@ const frog=new T.Group(),FR={at:0,to:1,t:0,wait:1};pondG.add(frog);
  for(const x of[-.55,.55]){ball(.46,g,b,x,1.8,.2);ball(.33,wh,b,x,1.86,.48);ball(.2,bk,b,x,1.86,.76);ball(.07,wh,b,x+.07,1.96,.93);ball(.17,pk,b,x*1.55,1.02,.93).scale.set(1,.6,.35);
    const th=ball(.55,g,b,x*1.95,.45,-.1);th.scale.set(.7,.8,1.15);ball(.3,g,b,x*2.3,.1,.5).scale.set(1.1,.35,1.5);ball(.22,g,b,x*.9,.2,1.02).scale.set(1,.5,1.3)}
  const sm=mesh(new T.TorusGeometry(.34,.055,6,18,Math.PI),bk,b,0,1.33,1.02);sm.rotation.z=Math.PI;frog.scale.setScalar(1.15)}
-function pond(c,mv,dt){const a=pads[FR.at],b=pads[FR.to];if(FR.wait>0){FR.wait-=dt;frog.position.set(a.x,a.y,a.z);const s=1+(mv?Math.sin(c*3)*.04:0);frog.scale.set(1.15,1.15*s,1.15);if(FR.wait<=0){FR.t=0}}
+function pond(c,mv,dt){if(mv)bogFlies.forEach((f,i)=>{const h=f.userData.h;f.position.set(h[0]+Math.sin(c*.9+i)*1.4,h[1]+Math.sin(c*1.7+i*2)*.7,h[2]+Math.cos(c*.7+i*1.3)*1.4)});const a=pads[FR.at],b=pads[FR.to];if(FR.wait>0){FR.wait-=dt;frog.position.set(a.x,a.y,a.z);const s=1+(mv?Math.sin(c*3)*.04:0);frog.scale.set(1.15,1.15*s,1.15);if(FR.wait<=0){FR.t=0}}
   else{FR.t+=dt/.7;const k=Math.min(1,FR.t);frog.position.set(lerp(a.x,b.x,k),lerp(a.y,b.y,k)+Math.sin(k*Math.PI)*3.2,lerp(a.z,b.z,k));frog.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);if(k>=1){FR.at=FR.to;const n=pads.map((p,i)=>i).filter(i=>i!==FR.at&&Math.hypot(pads[i].x-b.x,pads[i].z-b.z)<13);FR.to=n[Math.random()*n.length|0]??(FR.at+1)%pads.length;FR.wait=.8+Math.random()*1.6}}}
+var swampOn=false,swampKit=null;
+function swamp(on){if(on===swampOn)return;swampOn=on;
+  if(!swampKit){const dark=new T.Color(0x16280f),lite=new T.Color(0x8aa63e),green=a=>{const o=a.clone(),v=o.array;for(let i=0;i<v.length;i+=o.itemSize){const l=clamp((.3*v[i]+.6*v[i+1]+.1*v[i+2])*2.4),c=_c.copy(dark).lerp(lite,l);v[i]=c.r;v[i+1]=c.g;v[i+2]=c.b}return o};
+    swampKit=[];for(const m of bellyG.children){if(!m.isMesh||m===acid||bubbles.includes(m))continue;const g=m.geometry,mt=m.material,col=g.attributes.color,ic=m.instanceColor;
+      swampKit.push({m,col,col2:col&&green(col),ic,ic2:ic&&green(ic),c:!col&&!ic&&mt.color?mt.color.clone():null,e:mt.emissive?.clone()})}}
+  for(const k of swampKit){const{m}=k,mt=m.material;if(k.col){m.geometry.setAttribute('color',on?k.col2:k.col)}if(k.ic){m.instanceColor=on?k.ic2:k.ic;m.instanceColor.needsUpdate=true}
+    if(k.c)mt.color.copy(on?_c.set(0x4f6b2a):k.c);if(k.e)mt.emissive.copy(on?_c.set(0x1c3a18):k.e)}}
+const bogFlies=[];
+{const stem=mat(0x5a8a32,{roughness:.6,emissive:0x1a3a0a,emissiveIntensity:.4}),head=mat(0x6a3a1a,{roughness:.8,emissive:0x2a1406,emissiveIntensity:.4}),vine=mat(0x3f6a2a,{roughness:.7,emissive:0x16300c,emissiveIntensity:.5}),log=mat(0x5a3e24,{roughness:.9}),moss=mat(0x6a9a34,{roughness:.9,emissive:0x1a3a0a,emissiveIntensity:.3});
+  for(let i=0;i<46;i++){const a=i*2.39996,r=BR*(.56+((i*.618)%1)*.3),x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>BR*.5||(Math.abs(x)<10&&z<-8))continue;const y=B(x,z);
+    for(let j=0;j<4;j++){const h=3+((i+j*3)%5)*.7,px=x+Math.cos(j*1.7)*.8,pz=z+Math.sin(j*1.7)*.8,c=mesh(new T.CylinderGeometry(.07,.11,h,5),stem,pondG,px,y+h/2,pz);c.rotation.z=(j-1.5)*.08;mesh(new T.CapsuleGeometry(.24,.9,4,8),head,pondG,px-(j-1.5)*.08*h/2,y+h,pz)}}
+  for(let i=0;i<22;i++){const a=-2.9+i*.27,r=BR*.88,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<10&&z<-8)continue;const top=13+(i%4)*2,len=6+(i%5)*1.6,pts=[0,1,2,3].map(j=>new T.Vector3(x+Math.sin(j*2+i)*.5,top-len*j/3,z+Math.cos(j*1.6+i)*.5));
+    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),16,.14,5),vine,pondG);for(let j=1;j<6;j++){const l=ball(.34,moss,pondG,x+Math.sin(j*2+i)*.6,top-len*j/6,z+Math.cos(j*1.6+i)*.6);l.scale.set(1,.3,.6)}}
+  for(const[x,z,ry]of[[-13,6,.6],[14,-3,-.9],[4,14,2.2]]){const y=Math.max(.75,B(x,z))+.1,l=mesh(new T.CylinderGeometry(.9,1.1,7,10),log,pondG,x,y,z);l.rotation.set(0,ry,Math.PI/2);for(let j=0;j<5;j++){const b=ball(.7,moss,pondG,x+Math.cos(ry)*(j-2)*1.3,y+.8,z-Math.sin(ry)*(j-2)*1.3);b.scale.set(1,.35,.9)}}
+  const glow=new T.MeshBasicMaterial({color:0xfff29a});for(let i=0;i<36;i++){const a=i*2.39996,r=Math.sqrt((i+.5)/36)*BR*.75,f=ball(.13,glow,pondG,Math.cos(a)*r,2+(i%6),Math.sin(a)*r);f.userData.h=[f.position.x,f.position.y,f.position.z];bogFlies.push(f)}}
 // ---------- the ancient bowl, the tortoise, and space ----------
 const bowl=new T.Group();valleyG.add(bowl);
 {const cv=document.createElement('canvas');cv.width=512;cv.height=256;const q=cv.getContext('2d');q.fillStyle='#8c9448';q.fillRect(0,0,512,256);
