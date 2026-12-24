@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Valley of Sleeping Giants</title>
-<meta name="claude:search" content="A 3D browser game prototype. You are a tiny mole dentist in a moonlit valley of sleeping giants: glide freely or hike to any giant, climb into its horseshoe-shaped mouth, drill cavities, floss, pull gold teeth, brave the stomach, then sell your haul at a giant snail's night shop. Works with touch or keyboard and mouse.">
+<meta name="claude:search" content="A 3D browser game prototype. You are a greedy little mole in a moonlit valley of sleeping giants: glide freely or hike to any giant, climb into its horseshoe-shaped mouth, drill cavities, floss, pull gold teeth, brave the stomach, then sell your haul at a giant snail's night shop. Works with touch or keyboard and mouse.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;900&display=swap">
 <style>
@@ -103,7 +103,7 @@ h2{font-weight:900;font-size:34px;line-height:1;margin:0 0 6px}
 <div id="fade"></div>
 <div class="sheet" id="roundS" hidden style="background:#0d1430ee;justify-content:center"><div class="in"><h2>The valley is picked clean</h2><p id="roundT"></p><button class="go" id="nextRound">Start the next round</button></div></div>
 <div class="sheet" id="start">
- <div><h1><small>Valley of</small>Sleeping Giants</h1><p>A tiny dentist. Enormous patients. Don't wake them.</p></div>
+ <div><h1><small>Valley of</small>Sleeping Giants</h1><p>A tiny mole. A mountain of gold. Don't wake them.</p></div>
  <div class="in"><button class="go" id="play" disabled>Loading…</button></div>
 </div>
 <div class="sheet" id="shopS" hidden><div class="in">
@@ -981,9 +981,10 @@ function ride(dt,m,mx,mz){const x=V.x,z=V.z;
   const h=(a,b)=>land3(a,b),gx=clamp((h(x+.9,z)-h(x-.9,z))/1.8,-1.8,1.8),gz=clamp((h(x,z+.9)-h(x,z-.9))/1.8,-1.8,1.8),g=Math.hypot(gx,gz);
   // judge the lie of the hill over a few paces, so ripples don't count
   const lx=(h(x+2.5,z)-h(x-2.5,z))/5,lz=(h(x,z+2.5)-h(x,z-2.5))/5,lg=Math.hypot(lx,lz);
-  if(!V.slide){const walk=m>.1&&lg>.085&&-(mx*lx+mz*lz)/(lg*m)>.3,loose=m<.1&&lg>.3&&!G.lounge;if(!((walk||loose)&&V.y<h(x,z)+.6&&h(x-lx/lg*4,z-lz/lg*4)<V.y-.3))return false;V.slide=true;V.rt=0;const k=Math.max(6,Math.hypot(V.vx,V.vz));V.vx=-lx/lg*k;V.vz=-lz/lg*k;V.slow=0;snd.tone(520,.35,'sawtooth',.07,160)}
-  V.rt+=dt;V.vx+=(-gx*36+mx*10-V.vx*.42)*dt;V.vz+=(-gz*36+mz*10-V.vz*.42)*dt;let v=Math.hypot(V.vx,V.vz);if(v>27){V.vx*=27/v;V.vz*=27/v;v=27}
-  V.slow=lg<.06||v<3?V.slow+dt:0;if(V.slow>.8&&V.rt>.9||v<1.2||m>.1&&(mx*lx+mz*lz)/m>.12&&V.rt>.4){V.slide=false;return false}
+  const down=m>.1&&lg>0?-(mx*lx+mz*lz)/(lg*m):-1; // is the stick pushing downhill?
+  if(!V.slide){if(!(down>.45&&lg>.3&&V.y<h(x,z)+.6&&h(x-lx/lg*4,z-lz/lg*4)<V.y-.9))return false;V.slide=true;V.slow=0;snd.tone(520,.35,'sawtooth',.07,160)}
+  V.slow=lg<.2?V.slow+dt:0;if(down<.2||V.slow>.25){V.slide=false;return false}
+  {const sp=Math.min(26,10+lg*20)*Math.min(1,m),k=ease(dt,3);V.vx+=(mx/m*sp-V.vx)*k;V.vz+=(mz/m*sp-V.vz)*k}const v=Math.hypot(V.vx,V.vz);
   G.ang=Math.atan2(V.vx,V.vz);const nx=x+V.vx*dt,nz=z+V.vz*dt,ng=h(nx,nz);
   if(ng>V.y+1.1||wfl(nx,nz)>ng){V.vx*=.2;V.vz*=.2;V.slide=false;return true}
   V.x=nx;V.z=nz;if(ng<V.y-1.6){V.air=true;V.vy=0;V.slide=false;return true}V.y=ng;
@@ -1302,7 +1303,7 @@ function draw(dt){
 }
 function drawValley(dt,c,mv,tall,menu,sh){orbit();for(const w of WOODS)w.m.visible=!!V.space||Math.hypot(w.x-V.x,w.z-V.z)<(V.glide||V.air?430:300);
   const run=V.air?0:Math.hypot(V.vx,V.vz);let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.y+=da*ease(dt,V.glide?5:12);if(G.mode==='menu')mole.rotation.y=HR;pose(dt,V.cling?0:run,V.glide,V.cling);
-  mole.position.set(V.x,V.y,V.z);mole.rotation.order=V.slide?'YXZ':'XYZ';mole.rotation.z=V.glide?clamp(-da*1.2,-.5,.5):0;mole.rotation.x=0;if(V.slide){V.wasRoll=1;V.tum=(V.tum||0)+Math.max(7,Math.hypot(V.vx,V.vz))*dt/1.45;mole.scale.set(1.08,.78,1.08);mole.rotation.x=V.tum;mole.rotation.z=0;_v.set(0,1.5,0).applyEuler(mole.rotation);_v.multiplyScalar(.78);mole.position.x-=_v.x;mole.position.y+=1.5-_v.y;mole.position.z-=_v.z;armG.forEach(a=>{a.rotation.x=-2.4})}else{V.tum=0;if(V.wasRoll){V.wasRoll=0;mole.scale.setScalar(1)}}
+  mole.position.set(V.x,V.y,V.z);mole.rotation.order=V.slide?'YXZ':'XYZ';mole.rotation.z=V.glide?clamp(-da*1.2,-.5,.5):0;mole.rotation.x=0;if(V.slide){V.wasRoll=1;V.tum=(V.tum||0)+Math.hypot(V.vx,V.vz)*dt/1.45;mole.scale.set(1.08,.78,1.08);mole.rotation.x=V.tum;mole.rotation.z=0;_v.set(0,1.5,0).applyEuler(mole.rotation);_v.multiplyScalar(.78);mole.position.x-=_v.x;mole.position.y+=1.5-_v.y;mole.position.z-=_v.z;armG.forEach(a=>{a.rotation.x=-2.4})}else{V.tum=0;if(V.wasRoll){V.wasRoll=0;mole.scale.setScalar(1)}}
   if(V.glide){wing.position.y=3.75+(mv?Math.sin(c*5)*.04:0);hang(V.x,V.y,V.z,mole.rotation.y,mole.rotation.z,1+.07*save.wing)}
   if(G.wr&&G.wr.t>.45){const k=ss(.45,.8,G.wr.t);mole.rotation.order='YXZ';mole.rotation.set(k*1.5,GIANTS[G.wr.i].g.rotation.y+Math.PI,mv?Math.sin(G.wr.t*22)*.22*k:0);const slip=1-.6*ss(1,1.75,G.wr.t);mole.scale.set((1+.12*k)*slip,slip,(1-.35*k)*slip)}
   lounging(c,mv);
