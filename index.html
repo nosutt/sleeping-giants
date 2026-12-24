@@ -471,7 +471,7 @@ function buddyStep(dt){
     if(!helpJ)helpJ=G.jobs.filter(j=>!j.done&&j!==G.cur&&(j.k==='drill'||j.k==='floss')).sort((p,q)=>Math.hypot(q.x-G.x,q.z-G.z)-Math.hypot(p.x-G.x,p.z-G.z))[0]||null;
     tx=helpJ?helpJ.x*.9:G.x+1.6;tz=helpJ?helpJ.z*.9:G.z+1.2;sp=4;
     if(helpJ&&G.mode==='play'&&!G.wake&&Math.hypot(tx-buddy.position.x,tz-buddy.position.z)<.7){helpT-=dt;if(Math.floor(c*5)%5===0&&mv)burst(helpJ.x*.95,H(helpJ.x,helpJ.z)+1,helpJ.z*.95,0xfff0b8,1);
-      if(helpT<=0){const j=helpJ,y=H(j.x,j.z)+1;j.done=true;j.g.visible=false;j.t.m.material=cleanM;burst(j.t.x*.94,y+.5,j.t.z*.94,0xffffff,12);gain(j.v,j.t.x*.92,y+.6,j.t.z*.92);say('Button dug one out!',1.8);helpJ=null;helpT=11}}
+      if(helpT<=0){const j=helpJ,y=H(j.x,j.z)+1;j.done=true;bank(j);j.g.visible=false;j.t.m.material=cleanM;burst(j.t.x*.94,y+.5,j.t.z*.94,0xffffff,12);gain(j.v,j.t.x*.92,y+.6,j.t.z*.92);say('Button dug one out!',1.8);helpJ=null;helpT=11}}
     gy=H(buddy.position.x,buddy.position.z)}
   else{if(buddy.parent!==valleyG){valleyG.add(buddy);buddy.position.set(V.x,V.y,V.z)}
     BB.where='valley';
@@ -698,6 +698,7 @@ const giant=()=>GIANTS[G.gi];
 const fresh=()=>GIANTS.map(g=>({pull:g.gold,drill:g.drill,floss:g.floss}));
 if(!save.left)save.left=fresh();save.taken??={};save.picked??=save.left.flatMap((l,i)=>l.pull||l.drill||l.floss?[]:[i]);save.ears??=[];save.round??=1;
 function newDay(){save.night++;save.done=[];save.left=fresh();save.taken={};save.ears=[];save.picked=[]}
+function bank(j){if(j.k==='drill'||j.k==='floss'||j.k==='pull'){const l=save.left[G.gi];if(l[j.k])l[j.k]--}if(cleared(G.gi)&&!save.picked.includes(G.gi))save.picked.push(G.gi);save.taken[G.gi]=G.loot.flatMap((q,n)=>q.done?[n]:[]);store()}
 const cleared=i=>{const l=save.left[i];return !(l.pull||l.drill||l.floss)};
 const hard=()=>giant().hard?1:0;
 
@@ -876,7 +877,7 @@ function ear(dt){
 function earOut(won){
   if(!E)return;const i=E.i,g=GIANTS[i],dead=E.dead,got=E.got;E=null;
   const back=()=>{mole.rotation.order='XYZ';mole.rotation.set(0,0,0);G.place='valley';earG.visible=false;const e=g.a.earAt[0],p=toWorld(g,e[0],0,e[2]+5);Object.assign(V,{x:p[0],z:p[2],y:land3(p[0],p[2]),vx:0,vy:0,vz:0,air:false,glide:false,cling:false});first=true};
-  cut(()=>{back();if(dead){save.hp=0;store()}
+  cut(()=>{back();if(dead){save.hp=0;G.why='wax';store()}
     else if(won){const loot=g.hard?[3,3,3,2]:[3,2,1];save.ears.push(i);G.bag.push(...loot);const found=i===4&&!save.cork&&!save.freed;if(found)save.cork=true;store();say(`Ear treasure! +$${loot.reduce((s,v)=>s+pay(v),0)} in your pack.`+(found?' And a golden corkscrew!':''),found?6:4)}else say('Out, empty handed.',2)})
 }
 function drawEar(dt,c,mv,tall,sh){
@@ -920,7 +921,7 @@ function enter(i){
 }
 function leaveMouth(how){
   const c=cleanJ(),d=c.filter(j=>j.done).length,all=d===c.length,spat=how==='spit',cash=d*TUNE.jobPay+(all&&d?TUNE.allCleanBonus:0);
-  const l=save.left[G.gi];for(const j of G.jobs)if(j.done&&l[j.k])l[j.k]--;
+  
   save.money+=cash;save.done.push(G.gi);save.taken[G.gi]=G.loot.flatMap((j,n)=>j.done?[n]:[]);if(cleared(G.gi)&&!save.picked.includes(G.gi))save.picked.push(G.gi);if(qFull(G.gi)&&save.awd!==awKey())questCheck(G.gi);const g=giant(),got=G.bag.length-G.bag0;store();G.rope=G.hop=null;$('wakeB').hidden=true;
   snd.tone(spat?120:300,.9,'triangle',.4,spat?1100:500);
   cut(()=>{G.place='valley';const f=[Math.sin(g.r),Math.cos(g.r)],p=toWorld(g,0,spat?g.a.my+4:0,g.a.front+(spat?3:6));
@@ -951,12 +952,21 @@ tombstones();
   for(let z=Z0;z<=Z1;z+=2)for(const s of[-1,1])put(s*X,z,.1,2);
   for(let x=-X+1;x<X;x+=2)put(x,Z0,2,.1);
   for(const s of[-1,1])for(const z of[Z0,Z1]){const[x,zz]=gw(s*X,z);ball(.3,new T.MeshStandardMaterial({color:0xffd890,emissive:0xffc25a,emissiveIntensity:2.2}),valleyG,x,terr(x,zz)+1.65,zz)}}
+const EPI={
+ acid:['Here lies {n}. *burp*','{n}. Slow-cooked to perfection.','{n}. Took a dip. Did not towel off.','Here lies what’s left of {n}. Mostly helmet.','{n}. Pairs well with antacid.','{n}. Thought it was a hot tub.','{n}. Digested, not forgotten.','{n}. Well done. Very well done.','{n}. Now 100% soup.','{n}. The giant said it needed salt.'],
+ chomp:['Here lies {n}. Crunchy.','{n}. Forgot to floss himself out.','{n}. Chewed thirty-two times, as recommended.','{n}. Between a molar and a hard place.','{n}. Al dente.','{n}. Never stand on a chewing tooth.','{n}. Some assembly required.','{n}. Minty on the way out.'],
+ roll:['Here lies {n}. Should’ve held on.','{n}. Rolled, rattled and served.','{n}. Spin cycle complete.','{n}. Lost an argument with gravity.','{n}. Shaken, not stirred.'],
+ cactus:['Here lies {n}. Hugged a cactus.','{n}. It was a very pointed discussion.','{n}. Stuck on you.','{n}. Should have bought a cat.','{n}. Now with extra holes.'],
+ wax:['Here lies {n}. Waxed.','{n}. Went in one ear and stayed there.','{n}. Preserved as a candle.','{n}. Can’t hear you. Ever.'],
+ stars:['{n} drifted off among the stars.','{n}. One small step for mole.','{n}. Space: no refunds.','{n}. Last seen waving at a tortoise.','{n}. The gold was the other way.'],
+ other:['Here lies {n}. Greedy to the end.','{n}. Couldn’t take it with him.','{n}. Died rich. Briefly.','{n}. He dug too deep.','{n}. His pack was very heavy.']};
+let epiN=0;function epitaph(n){const L=EPI[G.why]||EPI.other;G.why=null;return L[(save.deaths+epiN++)%L.length].replace('{n}',n)}
 function die(){
   const together=G.place==='belly'&&save.freed;if(together){save.freed=false;save.cork=false;save.bhp=1;save.ears=save.ears.filter(i=>i!==4);placeBuddy();buddy.visible=true}
   save.deaths++;save.hp=100;newDay();G.bag.length=0;store();tombstones();riseT=0;
   G.mode='dead';G.place='valley';G.wake=0;endSpace();G.roll=G.rope=G.hop=G.swing=G.lock=G.wr=null;G.hold=false;inp.x=inp.z=0;sid=null;first=true;
   mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);$('msg').textContent='';$('fade').style.opacity=0;
-  for(const i of['hud','act','gear','opts','stick','wakeB','swing','prog','acidm','bhp'])$(i).hidden=true;$('deadS').hidden=false;$('deadN').textContent=`Here lies ${moleName(save.deaths-1)}.`+(together?' Button went too; he is back in his jar.':'');snd.tone(220,1.8,'sine',.4,55)}
+  for(const i of['hud','act','gear','opts','stick','wakeB','swing','prog','acidm','bhp'])$(i).hidden=true;$('deadS').hidden=false;$('deadN').textContent=epitaph(moleName(save.deaths-1))+(together?' Button went too; he is back in his jar.':'');snd.tone(220,1.8,'sine',.4,55)}
 $('contB').onclick=()=>{$('deadS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';G.place='valley';Object.assign(V,{x:START.x,z:START.z,y:land3(START.x,START.z),vx:0,vy:0,vz:0,air:false,glide:false,cling:false,cy:START.cy,cp:.2});G.ang=HR;G.lounge=true;if(G.fell){G.fell=false;G.lounge=false;const[gx,gz]=gw(0,24);Object.assign(V,{x:gx,z:gz,y:land3(gx,gz),cy:Math.atan2(gx-GRAVE.x,gz-GRAVE.z)});G.ang=Math.atan2(GRAVE.x-gx,GRAVE.z-gz)}first=true;say(`${moleName(save.deaths)} reports for duty. Night ${save.night}.`,4)};
 const JUICE=50;
 const buddyHurt=()=>save.freed&&(save.bhp??1)<.99;
@@ -1034,7 +1044,7 @@ function tumbling(dt){for(let i=tumbles.length;i--;){const b=tumbles[i],p=b.m.po
   if(p.y<f){p.y=f;if(b.vy<-3){snd.tone(160,.2,'sine',.35,80);burst(p.x,f-.5,p.z,0xffd052,6)}b.vy=Math.abs(b.vy)*.45;b.vx*=.6;b.vz*=.6;b.w*=.55}
   b.m.rotation.x+=b.w*dt;b.m.rotation.z+=b.w*.7*dt;if(b.t>2)b.m.scale.setScalar(Math.max(.01,1-(b.t-2)/.5));if(b.t>2.5||G.place!=='mouth'){S.remove(b.m);tumbles.splice(i,1)}}}
 function finish(j){
-  j.done=true;G.swing=null;const y=ground(j.x,j.z)+1;
+  j.done=true;bank(j);G.swing=null;const y=ground(j.x,j.z)+1;
   if(j.k==='dig'){j.g.visible=false;burst(j.x,y,j.z,0xfff0b8,16);snd.tone(160,.25,'sine',.5,600);gain(j.v,j.x,y,j.z)}
   else if(j.k==='pull'){j.t.gone=true;j.g.visible=false;tumble(j.t);G.bag.push(4);say('A whole gold tooth! +$'+pay(4),2.2);snd.tone(880,.3,'triangle',.4,1500);
     G.noise=Math.max(G.noise,93-G.base);G.shake=1;G.wince=1.4;setTimeout(()=>{snd.tone(130,1.1,'sawtooth',.5,70);if(G.place==='mouth')say('OWWW… He almost woke. Hush!',2.6)},900)}
@@ -1079,7 +1089,8 @@ function stomach(dt){
   let nx=G.x+G.vx*dt,nz=G.z+G.vz*dt;const r=Math.hypot(nx,nz)/BR;if(r>1){nx/=r;nz/=r}
   if(nz<TCZ+1.5){if(Math.abs(G.x)<TR){const q=Math.hypot(nx,nz-TCZ);if(q>TR-.7){nx*=(TR-.7)/q;nz=TCZ+(nz-TCZ)*(TR-.7)/q}}else if(Math.abs(nx)<TR+.6)nx=Math.sign(G.x)*(TR+.6)}
   G.noClimb=Math.max(0,(G.noClimb||0)-dt);
-  {const f=raftAt(nx,nz);if(f&&G.y<raftTop(f)-.45){const dx=nx-f.x,dz=nz-f.z,d=Math.hypot(dx,dz)||1;if(Math.hypot(G.x-f.x,G.z-f.z)>=f.r*.92&&d<f.r*.95){nx=f.x+dx/d*f.r*.95;nz=f.z+dz/d*f.r*.95}}}
+  if(!G.air&&m>.1){const f=floats.find(f=>{const d=Math.hypot(f.x-nx,f.z-nz);return d<f.r+.5&&G.y<raftTop(f)-.3&&(ix*(f.x-G.x)+iz*(f.z-G.z))>0});if(f){G.vault=f;G.air=true;G.glide=false;G.vy=Math.sqrt(40*(raftTop(f)-G.y+1));G.y+=.05;snd.tone(320,.15,'sine',.25,640)}}
+  if(G.vault){if(!G.air)G.vault=null;else{G.vx=(G.vault.x-G.x)*3;G.vz=(G.vault.z-G.z)*3;nx=G.x+G.vx*dt;nz=G.z+G.vz*dt}}
   const g=under(nx,nz,G.y);G.cling=false;
   if(G.air){if(g>G.y+.6){if(Math.hypot(nx,nz)/BR>.77){G.air=G.glide=false;G.cling=true;G.vy=0}else{G.vx*=-.2;G.vz*=-.2}}else{G.x=nx;G.z=nz}
     G.vy-=20*dt;if(G.glide)G.vy=Math.max(G.vy,-1.05*(1+W*.08));G.y+=G.vy*dt;const gg=under(G.x,G.z,G.y);if(G.y<=gg){G.y=gg;G.air=G.glide=false;G.vy=0;burst(G.x,gg+.3,G.z,0x8fe8ff,5)}}
@@ -1089,7 +1100,7 @@ function stomach(dt){
     else{G.x=nx;G.z=nz;G.y=lerp(G.y,g,ease(dt,18))}}
   if(m>.1)G.ang=Math.atan2(ix,iz);
   // being digested
-  if(inAcid){hurt(dt*18/(1+1.1*save.boots),true);if(!(G.clock<G.burnSay)){G.burnSay=G.clock+5;say('In the acid! Get out!',1.6)}}G.digest=0;
+  if(inAcid){G.why='acid';hurt(dt*18/(1+1.1*save.boots),true);if(!(G.clock<G.burnSay)){G.burnSay=G.clock+5;say('In the acid! Get out!',1.6)}}G.digest=0;
   // pimples
   let c=null,bd=2.3;for(const j of G.loot){if(j.done||j.g.position.y<G.acid-.6)continue;const d=Math.hypot(j.x-G.x,j.z-G.z);if(d<bd&&Math.abs(j.g.position.y-G.y)<1.8){bd=d;c=j}}
   G.cur=G.lock&&G.hold&&!G.lock.done?G.lock:c;G.lock=null;
@@ -1131,7 +1142,7 @@ function upsets(dt,anchored){
     const busy=G.dreamT<0;if(busy||(G.gulp>3&&!(woe('roll')&&G.rollT<3)))G.dreamT-=dt;
     if(G.dreamT<2.6&&!G.dreamSay){G.dreamSay=1;G.bite=0;say('His jaw is grinding! Get off the teeth!',2.6);snd.tone(150,1.2,'sawtooth',.35,300)}
     if(G.dreamT<0){const beat=-G.dreamT/1.35,n=Math.floor(beat),f=beat-n;G.jawY=f<.45?lerp(8,2.9,(f/.45)**3):f<.6?2.9:lerp(2.9,8,(f-.6)/.4);
-      if(f>=.45&&G.bite===n){G.bite=n+1;G.shake=.6;snd.tone(95,.2,'square',.5,40);if(jawE(G.x,G.z)>.6&&!G.rope){hurt(18);const v=G.bag.pop();if(QR.pet&&Qs.pet&&jawE(QR.pet.position.x,QR.pet.position.z)>.6)petLost();say(v===undefined?'CHOMP!':'CHOMP! You dropped your '+gemKinds[v].n+'.',1.5);G.hop={p:new T.Vector3(G.x,H(G.x,G.z)+.4,G.z),v:new T.Vector3(-G.x*1.1,7,(-1-G.z)*1.1)}}}
+      if(f>=.45&&G.bite===n){G.bite=n+1;G.shake=.6;snd.tone(95,.2,'square',.5,40);if(jawE(G.x,G.z)>.6&&!G.rope){G.why='chomp';hurt(18);const v=G.bag.pop();if(QR.pet&&Qs.pet&&jawE(QR.pet.position.x,QR.pet.position.z)>.6)petLost();say(v===undefined?'CHOMP!':'CHOMP! You dropped your '+gemKinds[v].n+'.',1.5);G.hop={p:new T.Vector3(G.x,H(G.x,G.z)+.4,G.z),v:new T.Vector3(-G.x*1.1,7,(-1-G.z)*1.1)}}}
       if(n>=4){G.dreamT=woe('roll')?rnd(9,13):rnd(10,14);G.dreamSay=0;G.jawY=8}}
     else G.jawY=8}
   else G.jawY=8;
@@ -1167,7 +1178,7 @@ function rollStep(dt,ix){
     const top=roofY(p.x)-R0;if(p.y>top){const sl=(roofY(p.x+.2)-roofY(p.x-.2))/.4,l=Math.hypot(sl,1);p.y=top;push(sl/l,-1/l)}
     if(hit){const[nx,ny]=hit;let tx=ny,ty=-nx;if(tx*rx+ty*ry<0){tx=-tx;ty=-ty}const vt=r.vx*tx+r.vy*ty,dv=(ix*8-vt)*ease(h,5);r.vx+=tx*dv;r.vy+=ty*dv;r.n=hit;
       if(!r.a&&imp>10&&!r.lost&&G.bag.length){r.lost=true;const v=G.bag.pop();say('Oof! You dropped your '+gemKinds[v].n+'.',1.6)}
-      if(imp>7)snd.tone(110,.12,'sine',.4,60);if(!r.a&&imp>6&&r.t>(r.hc||0)){r.hc=r.t+.9;hurt(7)}}
+      if(imp>7)snd.tone(110,.12,'sine',.4,60);if(!r.a&&imp>6&&r.t>(r.hc||0)){r.hc=r.t+.9;G.why='roll';hurt(7)}}
     else{r.vx+=rx*ix*7*h;r.vy+=ry*ix*7*h}
   }
   r.face+=((ix?Math.sign(ix)*1.2:0)-r.face)*ease(dt,8);
@@ -1270,7 +1281,7 @@ function play(dt){
   if(!G.wake&&G.base+G.noise>=100){G.wake=.001;G.wakeMax=belly?18:TUNE.wakeSeconds;G.shake=1;say(belly?'HE IS WAKING UP! Climb out, fast!':'HE IS WAKING UP! Front gap, and he will spit you out!',4);snd.tone(60,1.5,'sawtooth',.6,200)}
   if(G.wake){G.wake+=dt;G.shake=Math.max(G.shake,.3);if(G.wake>G.wakeMax)swallowed('He woke up and swallowed!')}
 }
-function popChest(j){j.done=true;j.pop=.001;G.swing=null;j.spark.visible=false;const y=j.g.position.y+2;
+function popChest(j){j.done=true;bank(j);j.pop=.001;G.swing=null;j.spark.visible=false;const y=j.g.position.y+2;
   for(const v of[2,3])gain(v,j.x+(v-2.5),y,j.z);burst(j.x,y,j.z,0xffd878,30);snd.win();say(`Chest pried loose! +$${pay(2)+pay(3)}`,2.6)}
 function floss(j,dt){ // saw from side to side; both ends count, rushing twangs
   if(!G.flossed){G.flossed=true;say('Keep holding and slide side to side. Gently!',3.5)}
@@ -1540,7 +1551,7 @@ function actors(dt){const C=CACT,dx=V.x-C.x,dz=V.z-C.z,d=Math.hypot(dx,dz);C.coo
       if(ax||az){let q=Math.atan2(ax,az)-C.h;q=Math.atan2(Math.sin(q),Math.cos(q));C.h+=clamp(q,-1,1)*3*dt}}
     if(d<3.4&&Math.abs(V.y-C.g.position.y)<6&&G.mode==='play'){
       if(save.carry.length){save.carry.pop();showCats();save.friend=1;store();snd.win();burst(C.x,C.g.position.y+5,C.z,0xffb0d0,30);say('He hugs the cat. You have a friend.',5)}
-      else if(!C.cool){C.cool=5;C.charge=0;C.t=3;C.h+=Math.PI;hurt(15);G.shake=.5;snd.tone(120,.3,'square',.3,60);const k=1/(d||1);V.vx=dx*k*13;V.vz=dz*k*13;V.air=true;V.glide=false;V.vy=9;say('Ouch! Prickly!',2)}}}
+      else if(!C.cool){C.cool=5;C.charge=0;C.t=3;C.h+=Math.PI;G.why='cactus';hurt(15);G.shake=.5;snd.tone(120,.3,'square',.3,60);const k=1/(d||1);V.vx=dx*k*13;V.vz=dz*k*13;V.air=true;V.glide=false;V.vy=9;say('Ouch! Prickly!',2)}}}
   C.x+=Math.sin(C.h)*sp*dt;C.z+=Math.cos(C.h)*sp*dt;C.g.position.set(C.x,land3(C.x,C.z),C.z);let q=C.h-C.g.rotation.y;q=Math.atan2(Math.sin(q),Math.cos(q));C.g.rotation.y+=q*ease(dt,8);anim(sp>.5?'Run':'Idle');
   for(const m of mixers)m.update(dt)}
 // ---------- a calm tummy: green water, lily pads and the frog ----------
@@ -1705,7 +1716,7 @@ function spaceStep(dt,ix){
     r=Math.hypot(V.x,V.z);if(r>3200){V.x*=3200/r;V.z*=3200/r}
     const h=TH(V.x,V.z);if(V.vy<=0&&h>-9000&&V.y<=h&&py>=h-30){if(V.vy<-14){G.shake=.25;snd.tone(90,.2,'sine',.5,50)}V.y=h;V.vy=0;V.air=V.glide=false;V.vx*=.3;V.vz*=.3}}
   if(V.y<TBOT-420){Q.end+=dt;const R=Math.max(0,1-ss(1.6,4.4,Q.end))*Math.hypot(innerWidth,innerHeight)*.62,e=$('iris');e.hidden=false;e.style.background=`radial-gradient(circle at 50% 46%,transparent ${R}px,#05030a ${R+2}px)`;
-    if(Q.end>4.8){G.fell=true;die();$('deadN').textContent=`${moleName(save.deaths-1)} drifted off among the stars.`}}}
+    if(Q.end>4.8){G.fell=true;G.why='stars';die()}}}
 function hushCactus(){if(CACT.say&&(G.place!=='valley'||G.mode!=='play'))CACT.say.hidden=true}
 function endSpace(){if(!V.space)return;V.space.hid?.forEach(o=>o.visible=true);for(const o of dome.children)o.visible=true;V.space=null;$('iris').hidden=true;turtle.visible=stars.visible=night.visible=false;grass.im.visible=true;cam.near=.3;cam.far=1100;cam.updateProjectionMatrix();S.fog.near=fogWas.n;S.fog.far=fogWas.f;V.glide=V.air=false}
 function spaceCam(dt,tall){const Q=V.space,dp=Math.max(0,Q.y0-V.y),k=ss(20,500,dp),m=v3.set(V.x,V.y+1.6,V.z);
@@ -1772,7 +1783,8 @@ function qKnight(){const C=CACT;if(!C.g.children.length)return false;if(!QR.knig
 function qSwordInHand(){if(!QR.sword||!QR.hand||QR.sword.userData.held)return;const h=fit(QR.sword.clone(true),3.4);h.rotation.set(.35,0,-.12);h.position.set(.36,-1.6,.35);QR.hand.add(h);QR.sword.visible=false;QR.sword.userData.held=h}
 function qStep(dt){
   if(!QR)return;QR.t+=dt;{const IC={"pie": "<path d=\"M3 17L21 6v11z\" fill=\"#8fdc5a\"/><path d=\"M3 17h18v3H3z\" fill=\"#d9a45a\"/><path d=\"M21 6c-4-2-9 0-10 5 3-1 7-3 10-5z\" fill=\"#b9f08a\"/>", "tea": "<path d=\"M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z\" fill=\"#e8b98a\"/><path d=\"M17 11h2a3 3 0 0 1 0 6h-2\" fill=\"none\" stroke=\"#e8b98a\" stroke-width=\"2\"/><path d=\"M8 6q2-2 0-4M13 6q2-2 0-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\"/>", "cork": "<path d=\"M7 4h10M12 4v5l-3 2 6 2-6 2 6 2-3 2v3\" fill=\"none\" stroke=\"#ffd052\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "scroll": "<rect x=\"6\" y=\"5\" width=\"12\" height=\"14\" fill=\"#f6e2b0\"/><rect x=\"4\" y=\"3\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#c89a5a\"/><rect x=\"4\" y=\"17\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#c89a5a\"/><path d=\"M9 10h6M9 13h6\" stroke=\"#7a4a20\" stroke-width=\"1.4\"/>", "armor": "<path d=\"M5 5l7-2 7 2v7q-1 6-7 9-6-3-7-9z\" fill=\"#c8d0e4\" stroke=\"#ffc84a\" stroke-width=\"2\"/>", "bar": "<path d=\"M5 20L17 7q2-3 4-1\" fill=\"none\" stroke=\"#ffc83c\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M5 20l-2 1\" stroke=\"#ffc83c\" stroke-width=\"3.2\"/>", "whistle": "<circle cx=\"9\" cy=\"14\" r=\"6\" fill=\"#ff9ab8\"/><path d=\"M9 8h12v5h-7z\" fill=\"#ff9ab8\"/><circle cx=\"9\" cy=\"14\" r=\"2.2\" fill=\"#3a2030\"/>"},h=[save.pie&&'pie',save.tea&&'tea',save.cork&&!save.freed&&'cork',Qs.scroll&&'scroll',Qs.armor&&!Qs.knight&&'armor',Qs.crowbar&&'bar',Qs.whistle&&'whistle'].filter(Boolean),k=h.join();const e=$('items');if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=h.map(n=>`<svg viewBox="0 0 24 24" aria-label="${n}">${IC[n]}</svg>`).join('')}}{const b=$('satchel'),L=[Qs.scroll&&'Jar Spell',Qs.armor&&!Qs.knight&&'Knight’s armor',Qs.crowbar&&'Golden Crowbar',Qs.whistle&&'Snore Whistle'].filter(Boolean);b.hidden=!L.length;const t='Satchel: '+L.join(' · ');if(b.textContent!==t)b.textContent=t}const mv=opt.motion,c=G.clock,valley=G.place==='valley'&&!V.space;
-  if(!QR.aw&&(G.place==='belly'||G.place==='mouth')&&G.mode==='play'&&!G.cut&&!G.roll&&!G.rope&&!G.air&&G.loot?.length&&qFull(G.gi)&&save.awd!==awKey())award();
+  if(G.mode==='play'&&G.loot?.length&&(G.place==='belly'||G.place==='mouth')){const m=cleared(G.gi),s=G.loot.every(j=>j.done),k=G.gi+':'+G.place+m+s;if(QR.half!==k){QR.half=k;if(G.place==='belly'&&s&&!m){const l=save.left[G.gi];say('Stomach clean! '+(l.pull+l.drill+l.floss)+' jobs still waiting up in the mouth for your prize.',5)}else if(G.place==='belly'&&m&&!s)qSay('Mouth is done! Clear every pimple and chest down here for your prize.')}}
+  if(!QR.aw&&(G.place==='belly'||G.place==='mouth')&&G.mode==='play'&&!G.cut&&!G.roll&&G.loot?.length&&qFull(G.gi)&&save.awd!==awKey())award();
   if(qq.length&&G.mode==='play'&&(G.msgT??0)<=0){say(qq.shift(),6.5)}
   if(QR.petIn)QR.petIn.visible=!Qs.pet;
   if(QR.dome){QR.dome.visible=!Qs.crown;QR.domeM.uniforms.t.value=mv?c:0}
@@ -1791,7 +1803,7 @@ function qStep(dt){
     if(!V.air&&!Qs.pet&&near(SPOTS.axo,11))V.ctx='axo';
   }
   // the little axolotl tags along, and digs in tummies
-  const p=QR.pet;if(!p)return;if(!Qs.pet){p.visible=false;return}
+  const p=QR.pet;if(!p)return;if(QR.beam&&(!Qs.pet||G.place!=='belly'))QR.beam.visible=false;if(!Qs.pet){p.visible=false;return}
   const place=G.place,dead=G.mode==='dead';p.visible=!dead&&(place==='valley'||place==='mouth'||place==='belly');if(!p.visible){QR.where='';return}
   const hop=mv?Math.abs(Math.sin(c*5.2))*.35:0;
   if(place==='valley'){if(p.parent!==S)S.add(p);
@@ -1800,15 +1812,18 @@ function qStep(dt){
     else{if(d>60){p.position.x=tx;p.position.z=tz}else if(d>2.5){const k=Math.min(1,clamp(d*1.6,3,22)*dt/d);p.position.x+=(tx-p.position.x)*k;p.position.z+=(tz-p.position.z)*k}
       p.position.y=Math.max(land3(p.position.x,p.position.z),wfl(p.position.x,p.position.z))-.08+(d>2.5?hop:0)}
     p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z);QR.where='valley';return}
-  if(QR.where!==place){QR.where=place;if(p.parent!==S)S.add(p);p.position.set(G.x-2,0,G.z+.5);QR.helpT=7;QR.helpJ=null}
+  if(QR.where!==place){QR.where=place;if(p.parent!==S)S.add(p);p.position.set(G.x-2,0,G.z+.5);QR.helpT=2;QR.helpJ=null}
   const floor=(x,z)=>place==='belly'?Math.max(B(x,z),G.acid-.45):H(x,z);
   let tx=G.x-2.2,tz=G.z+.6,j=QR.helpJ;
   if(place==='belly'&&G.mode==='play'){QR.helpT-=dt;
     if(j&&(j.done||!G.loot.includes(j)))j=QR.helpJ=null;
     if(!j&&QR.helpT<=0)j=QR.helpJ=G.loot.filter(q=>!q.done).sort((a,b)=>Math.hypot(a.x-p.position.x,a.z-p.position.z)-Math.hypot(b.x-p.position.x,b.z-p.position.z))[0]||null;
-    if(j){tx=j.x;tz=j.z;if(Math.hypot(tx-p.position.x,tz-p.position.z)<1.2){if(j.k==='pry')popChest(j);else finish(j);say('The little axolotl dug one up!',1.8);QR.helpJ=null;QR.helpT=9}}}
-  const dx=tx-p.position.x,dz=tz-p.position.z,d=Math.hypot(dx,dz);if(d>.6){const k=Math.min(1,6*dt/d);p.position.x+=dx*k;p.position.z+=dz*k}
-  p.position.y=floor(p.position.x,p.position.z)-.08+hop*(d>.6?1.5:.4);p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z);
+    if(j){tx=j.x;tz=j.z;if(Math.hypot(tx-p.position.x,tz-p.position.z)<1.4){QR.dig=(QR.dig||0)+dt;if(QR.dig>(QR.puffs||0)*.3){QR.puffs=(QR.puffs||0)+1;burst(j.x,ground(j.x,j.z)+1.2,j.z,QR.puffs%2?0xc8a0ff:0xfff0b8,8);snd.tone(300+QR.puffs*60,.1,'square',.12,200)}
+        if(QR.dig>2){QR.dig=QR.puffs=0;if(j.k==='pry')popChest(j);else finish(j);say('The little axolotl dug one up!',2);QR.helpJ=null;QR.helpT=4;QR.cheer=1}}else QR.dig=QR.puffs=0}}
+  const belly=place==='belly';p.scale.setScalar(belly?1.35:1);if(!QR.beam){QR.beam=puff(0xd090ff,.85,true,S);QR.beam.scale.set(3,3,1)}QR.beam.visible=belly&&!!j;if(j){QR.beam.position.set(j.x,ground(j.x,j.z)+3.2+(mv?Math.sin(c*5)*.35:0),j.z)}
+  QR.cheer=Math.max(0,(QR.cheer||0)-dt);
+  const dx=tx-p.position.x,dz=tz-p.position.z,d=Math.hypot(dx,dz);if(d>.6){const k=Math.min(1,9*dt/d);p.position.x+=dx*k;p.position.z+=dz*k}
+  p.position.y=floor(p.position.x,p.position.z)-.08+hop*(d>.6?1.5:.4)+(j&&QR.dig?Math.abs(Math.sin(c*14))*.7:0)+(QR.cheer?Math.abs(Math.sin(c*9))*1.3:0);p.rotation.y=Math.atan2(cam.position.x-p.position.x,cam.position.z-p.position.z)+(j&&QR.dig?c*12:0);
 }
 const _qa=new T.Vector3();
 // ---------- the big moment: mouth and stomach both picked clean, hold the prize up high ----------
@@ -1823,15 +1838,23 @@ function prize(k){const g=new T.Group(),glow=(c,e=.6)=>new T.MeshStandardMateria
   const ray=new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}),R=new T.Group();R.position.z=-.5;g.add(R);
   for(let i=0;i<12;i++){const a=i*Math.PI/6,q=new T.Mesh(new T.PlaneGeometry(.18,i%2?1.8:2.6),ray);q.position.set(-Math.sin(a)*2,Math.cos(a)*2,0);q.rotation.z=a;R.add(q)}
   g.userData.rays=R;return g}
+const PRIZEICON={scroll:'scroll',bar:'bar',whistle:'whistle',armor:'armor',crown:'crown'};
 const PRIZE={scroll:'the Jar Spell',bar:'the Golden Crowbar',whistle:'the Snore Whistle',armor:'the Knight’s Armor',crown:'the King’s blessing'};
 function award(){const i=G.gi,have=()=>({scroll:Qs.scroll||Qs.pet,armor:Qs.armor,crown:Qs.crown,bar:Qs.crowbar,whistle:Qs.whistle}),before=have(),n0=qq.length;save.awd=awKey();questCheck(i);store();
   const after=have(),k=Object.keys(after).find(k=>after[k]&&!before[k]),note=qq.splice(n0).join(' ');
-  const g=prize(k||'gem');S.add(g);{const fur=mat(0x8a4a32),paw=mat(0xfff3dc);for(const x of[-1,1]){const a=new T.Vector3(x*1.5,-3.1,0),b=new T.Vector3(x*.8,-1.25,.2),d=b.clone().sub(a),o=mesh(new T.CylinderGeometry(.2,.25,d.length(),10),fur,g);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());ball(.3,fur,g,b.x,b.y,b.z);for(let i=-1;i<2;i++)ball(.09,paw,g,b.x+i*.16,b.y+.28,b.z+.08)}}$('hud').style.visibility=$('act').style.visibility=$('gear').style.visibility=$('wakeB').style.visibility='hidden';let e=$('award');if(!e){e=document.createElement('div');e.id='award';e.style.cssText='position:fixed;left:0;right:0;top:max(64px,env(safe-area-inset-top));z-index:30;text-align:center;padding:0 18px;color:#fff3dc;font-weight:800;text-shadow:0 3px 10px #000,0 0 3px #000;pointer-events:none';document.body.appendChild(e)}
+  const g=prize(k||'gem');S.add(g);{const h=puff(0xffe27a,.75,true,g);h.scale.set(6.5,6.5,1);h.position.z=-.8;g.userData.halo=h;const h2=puff(0xffffff,.55,true,g);h2.scale.set(2.6,2.6,1);h2.position.z=-.4}{const arms=new T.Group();g.add(arms);g.userData.arms=arms;const fur=mat(0x8a4a32),paw=mat(0xfff3dc);for(const x of[-1,1]){const a=new T.Vector3(x*1.5,-3.1,0),b=new T.Vector3(x*.8,-1.25,.2),d=b.clone().sub(a),o=mesh(new T.CylinderGeometry(.2,.25,d.length(),10),fur,arms);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());ball(.3,fur,arms,b.x,b.y,b.z);for(let i=-1;i<2;i++)ball(.09,paw,arms,b.x+i*.16,b.y+.28,b.z+.08)}}$('hud').style.visibility=$('act').style.visibility=$('gear').style.visibility=$('wakeB').style.visibility='hidden';let e=$('award');if(!e){e=document.createElement('div');e.id='award';e.style.cssText='position:fixed;left:0;right:0;top:max(165px,calc(env(safe-area-inset-top) + 150px));z-index:30;text-align:center;padding:0 18px;color:#fff3dc;font-weight:800;text-shadow:0 3px 10px #000,0 0 3px #000;pointer-events:none';document.body.appendChild(e)}
   e.innerHTML=`<div style="font-size:27px;color:#ffd052;line-height:1.15">Mouth + Stomach<br>Picked Clean!</div><div style="font-size:19px;margin-top:8px">${k?'You got '+PRIZE[k]+'!':'Not a crumb left behind!'}</div><div style="font-size:14px;margin-top:6px;font-weight:600">${note}</div>`;e.hidden=false;
-  QR.aw={t:0,g};$('msg').textContent='';G.hold=false;inp.x=inp.z=0;snd.win();[523,659,784,1047].forEach((f,j)=>setTimeout(()=>snd.tone(f,j===3?1.2:.22,'triangle',.45,f),180+j*190))}
+  QR.aw={t:0,g,k};$('msg').textContent='';G.hold=false;inp.x=inp.z=0;snd.win();[523,659,784,1047].forEach((f,j)=>setTimeout(()=>snd.tone(f,j===3?1.2:.22,'triangle',.45,f),180+j*190))}
 function awStep(dt){const a=QR.aw;a.t+=dt;G.vx=G.vz=0;inp.x=inp.z=0;G.ang=Math.atan2(cam.position.x-mole.position.x,cam.position.z-mole.position.z);
-  const k=ss(0,.6,a.t);a.g.position.set(mole.position.x,mole.position.y+2.6+1.1*k+(opt.motion?Math.sin(a.t*3)*.12:0),mole.position.z);a.g.scale.setScalar(.15+.55*k);a.g.rotation.y=Math.atan2(cam.position.x-mole.position.x,cam.position.z-mole.position.z)+(opt.motion?Math.sin(a.t*1.6)*.35:0);a.g.userData.rays.rotation.z=opt.motion?a.t*.8:0;
-  if(a.t>5){a.g.removeFromParent();QR.aw=null;$('award').hidden=true;$('hud').style.visibility=$('act').style.visibility=$('gear').style.visibility=$('wakeB').style.visibility=''}}
+  const k=ss(0,.6,a.t),face=Math.atan2(cam.position.x-mole.position.x,cam.position.z-mole.position.z),hi=new T.Vector3(mole.position.x,mole.position.y+2.6+1.1*k+(opt.motion?Math.sin(a.t*3)*.12:0),mole.position.z);
+  a.g.userData.rays.rotation.z=opt.motion?a.t*.8:0;a.g.userData.halo.material.opacity=.55+(opt.motion?.25*Math.sin(a.t*5):0);
+  if(a.t<3.6){a.g.position.copy(hi);a.g.scale.setScalar(.15+.55*k);a.g.rotation.y=face+(opt.motion?Math.sin(a.t*1.6)*.35:0)}
+  else{const u=ss(3.6,4.7,a.t);if(!a.to){a.from=a.g.position.clone();a.g.userData.arms.visible=false;a.g.userData.rays.visible=false;$('hud').style.visibility='';const el=$('items').querySelector('[aria-label="'+PRIZEICON[a.k]+'"]')||$('items'),r=el.getBoundingClientRect();a.icon=el!==$('items')?el:null;if(a.icon)a.icon.style.opacity=0;
+      const v=new T.Vector3((r.left+r.width/2)/innerWidth*2-1,1-(r.top+r.height/2)/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();a.to=cam.position.clone().addScaledVector(v,cam.position.distanceTo(mole.position)*.75);snd.tone(500,.9,'sine',.4,1600)}
+    a.g.position.lerpVectors(a.from,a.to,u);a.g.scale.setScalar(lerp(.7,.08,u));a.g.rotation.y=face+u*9;a.g.visible=u<1}
+  if(a.t>=4.7&&!a.in){a.in=true;snd.win();if(a.icon){a.icon.style.opacity=1;a.icon.animate([{transform:'scale(2.6)',filter:'drop-shadow(0 0 12px #ffe27a)'},{transform:'scale(1)',filter:'none'}],{duration:700,easing:'ease-out'})}}
+  if(a.t>5.6){a.g.removeFromParent();QR.aw=null;$('award').hidden=true;$('hud').style.visibility=$('act').style.visibility=$('gear').style.visibility=$('wakeB').style.visibility=''}
+}
 window.giant={QR,Qs,qSpell,questCheck,petLost,qFull,save,land,leaveMouth,enter,deposit,buildHoard,hoardH,inp,turtleH:(x,z)=>turtle.userData.H?turtle.userData.H(x,z):-1e4,bowlR:y=>bowl.userData.R(y),DOOR,CACT,buyCat,spaceStep,PEAKS,openPie,buyPie,TOWN,PIEAT,calm,freeBuddy,buddy,JARAT,store,fallBack,wriggle,climbY,cam,S,G,V,goEar,throwRope,swallowed,cleared,ear:()=>E,earJump,stomach,HOME,UV,GIANTS,step,draw,inp,press,begin,save,TUNE,SHOP,HILL,OUT,EXIT,THROAT,land3,terr,toWorld,toLocal,enter,leaveMouth,land,emerge,openShop,floats,R,B,BR};
 </script>
 </body></html>
