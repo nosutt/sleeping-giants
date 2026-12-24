@@ -542,6 +542,9 @@ const breath=[0,1,2,3,4].map(()=>puff(0xffd9d0,0,false,mouthG));
 const flames=[];for(const[x,z]of[[-7.4,-5],[7.4,-5],[6.6,-5.8]]){const y=H(x,z);mesh(new T.CylinderGeometry(.2,.26,1.5,10),0xf4e6cc,mouthG,x,y+.6,z);const f=ball(.17,new T.MeshStandardMaterial({color:0xffb040,emissive:0xff9a2a,emissiveIntensity:3}),mouthG,x,y+1.58,z);f.scale.y=1.8;const q=puff(0xff9a40,.4,true,mouthG);q.position.set(x,y+1.6,z);q.scale.setScalar(3.4);flames.push([f,q])}
 for(const s of[-1,1]){const l=new T.PointLight(0xff9a4a,16,11,1.5);l.position.set(s*6.8,4,-4.6);mouthG.add(l)}
 
+function fangGeo(h,bend){const P=[[0,0],[.8,0],[.86,h*.12],[.72,h*.36],[.5,h*.62],[.27,h*.84],[.11,h*.96],[0,h]].map(([r,y])=>new T.Vector2(r,y)),g=new T.LatheGeometry(P,20),p=g.attributes.position,c=[];
+  for(let i=0;i<p.count;i++){const t=p.getY(i)/h,q=mix(0xc79a6a,0xfff4e0,ss(.04,.5,t));c.push(q.r,q.g,q.b);p.setXYZ(i,p.getX(i),p.getY(i)-h/2,p.getZ(i)+bend*t*t)}
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
 function toothGeo(w,h,d,molar){const g=new T.SphereGeometry(1,28,22),p=g.attributes.position,c=[];
   for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const n=Math.pow(Math.abs(x)**4+Math.abs(y)**4+Math.abs(z)**4,-.25);x*=n;y*=n;z*=n;const t=y*.5+.5,k=lerp(.8,1.02,ss(0,.55,t))*lerp(1,molar?.94:.9,ss(.7,1,t));let Y=y*h/2;
     if(y>.4){const q=ss(.4,.95,y);if(molar)Y+=q*h*(.075*Math.cos(x*Math.PI*1.15)*-1*Math.cos(z*Math.PI*1.15)*-1-.13*Math.exp(-(x*x+z*z)*4.5));else Y-=q*h*.05*x*x}
@@ -678,11 +681,11 @@ function spot(g){const b=ball(.6,mat(0xc23a5c,{roughness:.5}),g,0,0,0);b.scale.y
 function build(){
   const gi=giant(),N=21;mouthG.remove(level);level.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});level=new T.Group();mouthG.add(level);G.jobs=[];G.teeth=[];
   const tint=new T.Color(0xffffff).lerp(new T.Color(gi.skin),.16);flesh.color.copy(tint);fleshIn.color.copy(tint);
-  for(let i=0;i<N;i++){if(i===10)continue;const p=jaw((i+.5)/N),k=Math.abs(i-10),mo=k>=5,h=(mo?1.75:2.15)+.12*Math.sin(i*5);
+  for(let i=0;i<N;i++){if(i===10)continue;const p=jaw((i+.5)/N),k=Math.abs(i-10),mo=k>=5,fang=k===3,h=fang?3.3:(mo?1.75:2.15)+.12*Math.sin(i*5);
     const g=new T.Group();g.position.set(p.x,H(p.x,p.z)-.4,p.z);g.rotation.y=-p.a+Math.PI/2+rnd(-.06,.06);g.rotation.z=rnd(-.05,.05);level.add(g);
-    const m=mesh(toothGeo(mo?1.98:1.72,h,mo?2.05:1.35,mo),toothM,g,0,h/2,0),gum=mesh(new T.TorusGeometry(.92,.3,8,18),flesh2,g,0,.42,0);gum.rotation.x=Math.PI/2;gum.scale.set(mo?1.05:.92,mo?1.08:.78,1);
+    const m=mesh(fang?fangGeo(h,-.55):toothGeo(mo?1.98:1.72,h,mo?2.05:1.35,mo),toothM,g,0,h/2,0),gum=mesh(new T.TorusGeometry(.92,.3,8,18),flesh2,g,0,.42,0);gum.rotation.x=Math.PI/2;gum.scale.set(mo?1.05:.92,mo?1.08:.78,1);
     G.teeth.push({g,m,h,i,mo,side:k>=4,x:p.x,z:p.z,inx:p.x*.8,inz:p.z>0?p.z*.8:p.z})}
-  const pool=shuffle([...G.teeth]),used=new Set(),take=f=>{const t=pool.find(t=>!used.has(t.i)&&f(t))||pool.find(t=>!used.has(t.i));used.add(t.i);return t};
+  const pool=shuffle(G.teeth.filter(t=>Math.abs(t.i-10)>=4)),used=new Set(),take=f=>{const t=pool.find(t=>!used.has(t.i)&&f(t))||pool.find(t=>!used.has(t.i));used.add(t.i);return t};
   const holeM=new T.MeshStandardMaterial({color:0x2a1422,roughness:.25});
   const left=save.left[G.gi];
   for(let k=0;k<left.drill;k++){const t=take(t=>t.mo),g=new T.Group();t.g.add(g);
@@ -1094,7 +1097,7 @@ function drawBelly(dt,c,mv,tall,sh){
 
 // ---------- sleep problems: rolling over and grinding teeth ----------
 const upper=new T.Group();mouthG.add(upper);upper.visible=false;
-{for(let i=0;i<21;i++){if(i===10)continue;const p=jaw((i+.5)/21),mo=Math.abs(i-10)>=5,m=mesh(toothGeo(mo?1.9:1.65,2.6,mo?2:1.35,mo),toothM,upper,p.x,0,p.z);m.rotation.set(Math.PI,p.a-Math.PI/2,0);ball(1.05,flesh2,upper,p.x,1.35,p.z).scale.set(1,.6,1)}}
+{for(let i=0;i<21;i++){const p=jaw((i+.5)/21),mo=Math.abs(i-10)>=5,fang=Math.abs(i-10)===3,m=mesh(fang?fangGeo(4,.55):toothGeo(mo?1.9:1.65,2.6,mo?2:1.35,mo),toothM,upper,p.x,fang?-.7:0,p.z);m.rotation.set(Math.PI,p.a-Math.PI/2,0);ball(1.05,flesh2,upper,p.x,1.35,p.z).scale.set(1,.6,1)}}
 function upsets(dt,anchored){
   G.tilt=0;
   if(woe('roll')&&!G.wake&&!G.roll&&G.place==='mouth'){G.rollT??=woe('chew')?rnd(17,19):rnd(8,10);G.rollT-=dt;
