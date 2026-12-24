@@ -673,7 +673,7 @@ const giant=()=>GIANTS[G.gi];
 // ---------- persistent loot: a giant is picked clean only once you carry it out ----------
 const fresh=()=>GIANTS.map(g=>({pull:g.gold,drill:g.drill,floss:g.floss}));
 if(!save.left)save.left=fresh();save.taken??={};save.picked??=save.left.flatMap((l,i)=>l.pull||l.drill||l.floss?[]:[i]);save.ears??=[];save.round??=1;
-function newDay(){save.night++;save.done=[];save.left=fresh();save.taken={};save.ears=[]}
+function newDay(){save.night++;save.done=[];save.left=fresh();save.taken={};save.ears=[];save.picked=[]}
 const cleared=i=>{const l=save.left[i];return !(l.pull||l.drill||l.floss)};
 const hard=()=>giant().hard?1:0;
 
@@ -892,7 +892,7 @@ function enter(i){
   
   snd.tone(180,.5,'sine',.35,70);cut(()=>{G.wr=null;G.roll=null;mole.rotation.order='XYZ';mole.rotation.set(0,0,0);mole.scale.setScalar(1);G.gi=i;G.place='mouth';servePie();build();Object.assign(G,{x:0,z:5.2,vx:0,vz:0,ang:Math.PI,base:0,noise:0,heat:0,t:0,cur:null,swing:null,lock:null,gulp:rnd(...TUNE.gulpEvery),warned:false,danger:false,pull:0,water:0,wake:0,shake:0,acid:0,acidT:0,dived:false,flossed:false,fs:0,fend:1,flast:0,raft:null,wade:false,bag0:G.bag.length,py:undefined,rope:null,hop:null,tilt:0,rollT:undefined,rollSay:0,dreamT:undefined,dreamSay:0,jawY:8});poo.visible=false;
     G.night=Math.max(giant().hard?48:56,giant().sleep-(save.night-1)*TUNE.nightStep);look.set(0,0,0);mole.rotation.y=Math.PI;
-    G.rollT=G.dreamT=undefined;G.rollSay=G.dreamSay=0;G.jawY=8;if(woe('gulp'))G.gulp*=giant().hard?1.3:.45;$('wakeB').textContent=giant().she?'Wake her!':'Wake him!';say(cleared(i)?giant().name+' is picked clean for today. Sleep at home and every mouth fills back up.':giant().warn,6.5);save.seen=1})
+    G.rollT=G.dreamT=undefined;G.rollSay=G.dreamSay=0;G.jawY=8;if(woe('gulp'))G.gulp*=giant().hard?1.3:.45;$('wakeB').textContent=giant().she?'Wake her!':'Wake him!';say(cleared(i)?giant().name+' has no tooth work left today. Check the stomach! Sleep at home to refill.':giant().warn,6.5);save.seen=1})
 }
 function leaveMouth(how){
   const c=cleanJ(),d=c.filter(j=>j.done).length,all=d===c.length,spat=how==='spit',cash=d*TUNE.jobPay+(all&&d?TUNE.allCleanBonus:0);
@@ -1208,7 +1208,7 @@ function valley(dt){
   if(!V.air&&G.mode==='play'&&Math.abs(V.x-DOOR.x)<2.6&&V.z>DOOR.z-.5&&V.z<DOOR.z+4.2&&V.y>HOME.y-3){V.x=DOOR.x;sleepNow();return}
   if(!save.freed&&!V.air&&Math.hypot(V.x-JARAT.x,V.z-JARAT.z)<6)V.ctx='jar';
   if(!V.air&&Math.hypot(V.x-SPOTS.juice.x,V.z-SPOTS.juice.z)<SPOTS.juice.r+2)V.ctx='juice';
-  GIANTS.forEach((g,i)=>{const l=toLocal(g,V.x,V.y,V.z),a=g.a,open=!save.done.includes(i)&&!cleared(i);if(open&&Math.abs(l[0])<8&&l[1]>-2&&l[1]<a.my+8&&l[2]>2&&l[2]<a.front+9){if(V.air){if(l[1]>.4&&l[1]<a.my+6&&l[2]<a.front+3&&!V.auto&&V.vy<8)wriggle(i)}else V.ctx={enter:i}}
+  GIANTS.forEach((g,i)=>{const l=toLocal(g,V.x,V.y,V.z),a=g.a,open=true;if(open&&Math.abs(l[0])<8&&l[1]>-2&&l[1]<a.my+8&&l[2]>2&&l[2]<a.front+9){if(V.air){if(l[1]>.4&&l[1]<a.my+6&&l[2]<a.front+3&&!V.auto&&V.vy<8)wriggle(i)}else V.ctx={enter:i}}
     if(i===4&&!save.ears.includes(i)&&!V.air&&a.earAt.some(e=>Math.hypot(l[0]-e[0],l[2]-e[2])<4.5&&l[1]-e[1]>(i===4?-13.5:-9)&&l[1]-e[1]<9))V.ctx={ear:i}});
   V.free=Math.max(0,V.free-dt);if(!V.free&&m>.15){let q=G.ang+Math.PI-V.cy;q=Math.atan2(Math.sin(q),Math.cos(q));if(Math.abs(q)<2.5)V.cy+=q*ease(dt,V.glide?.75:.95)*Math.min(1,Math.abs(ix)*1.6+.15)}
 }
