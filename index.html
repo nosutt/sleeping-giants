@@ -172,8 +172,8 @@ const shuffle=a=>{for(let i=a.length;i--;){const j=Math.floor(rnd(i+1));[a[i],a[
 let seed=7;const sr=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}; // fixed random, so the valley is the same every time
 
 let save={money:0,night:1,done:[],pack:[],drill:0,back:0,paws:0,lamp:0,boots:0,wing:0,seen:0,hp:100,deaths:0};
-try{Object.assign(save,JSON.parse(localStorage.getItem('giantDentist')||'{}'))}catch(e){}
-const store=()=>{try{localStorage.setItem('giantDentist',JSON.stringify(save))}catch(e){}};
+const TEST=/[?&]ending\b/.test(location.search);if(TEST)Object.assign(save,{seen:1,night:9,money:500,hp:100,friend:1,freed:true,lily:1,hoard:19000,tmSeen:1,qs:{pet:1,armor:1,knight:1,crown:1,sword:1,tale:2,crowbar:1,whistle:1}});else try{Object.assign(save,JSON.parse(localStorage.getItem('giantDentist')||'{}'))}catch(e){}
+const store=()=>{if(TEST)return;try{localStorage.setItem('giantDentist',JSON.stringify(save))}catch(e){}};
 const opt={motion:true,sound:true,glow:true};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('giantDentistOpt')||'{}'))}catch(e){}
 
@@ -991,7 +991,7 @@ const buddyHurt=()=>save.freed&&(save.bhp??1)<.99;
 function drink(){const mine=save.hp<100;if(!mine&&!buddyHurt()){say('You are full of juice already.',2);return}if(save.money<JUICE){say(`A juice box costs $${JUICE}.`,2.5);snd.tone(200,.2,'sine',.3,150);return}save.money-=JUICE;if(mine)save.hp=100;else save.bhp=1;store();snd.win();const p=mine?V:buddy.position;burst(p.x,p.y+2,p.z,0xffa040,16);say(mine?('Juice box! Health full.'+(buddyHurt()?' Button could use one too.':'')):'A juice for Button. All better!',3)}
 function sleepNow(){newDay();store();cut(()=>{G.place='valley';Object.assign(V,{x:START.x,z:START.z,y:land3(START.x,START.z),vx:0,vy:0,vz:0,air:false,glide:false,cy:START.cy,cp:.2});G.ang=HR;G.lounge=true;say([`Night ${save.night}. They’ve grown back.`,`Night ${save.night}. Everybody’s asleep. Almost.`,`Night ${save.night}. Another excellent night for theft.`,`Night ${save.night}. The hill is snoring again.`][Math.random()*4|0],4)})}
 let newArm=0;$('oN').onclick=()=>{if(Date.now()-newArm>4000){newArm=Date.now();$('oN').textContent='Tap again: erases this game';setTimeout(()=>$('oN').textContent='New game',4000);return}
-  try{localStorage.setItem('giantDentist',JSON.stringify({fam:1-save.fam}))}catch(e){}location.reload()};
+  if(!TEST)try{localStorage.setItem('giantDentist',JSON.stringify({fam:1-save.fam}))}catch(e){}location.reload()};
 $('oZ').onclick=()=>{$('opts').hidden=true;if(G.place!=='valley'||G.mode!=='play'){say('Sleep once you are back outside.',2);return}sleepNow()};
 
 // ---------- shop ----------
@@ -1012,7 +1012,9 @@ function shop(){$('shop').innerHTML=UP.map(([k,n,d])=>`<button id="u-${k}" ${sav
 function closeShop(){$('shopS').hidden=true;$('hud').hidden=$('gear').hidden=$('act').hidden=false;G.mode='play';G.hold=false}
 $('boostB').onclick=()=>{closeShop();cut(()=>{G.place='valley';const y=land3(START.x,START.z);G.lounge=false;Object.assign(V,{x:START.x,z:START.z,y:y+1,vx:0,vz:0,vy:TUNE.launch*1.12,air:true,glide:false,auto:true,cling:false,cp:.34,free:0});first=true;burst(START.x,y+1,START.z,0xffc0d8,30);snd.tone(120,.9,'triangle',.4,1100);say('Up you go! Steer for a giant.',3.5)})};
 $('leaveShop').onclick=closeShop;$('leavePie').onclick=closePie;$('leaveTea').onclick=closeTea;$('buyTea').onclick=buyTea;$('buyPie').onclick=buyPie;$('sleepB').onclick=()=>{closeShop();sleepNow()};
-function begin(){$('start').hidden=true;$('gear').hidden=false;$('hud').hidden=$('act').hidden=false;$('opts').hidden=true;G.mode='play';G.place='valley';G.ang=HR;V.cy=START.cy;V.cp=.2;G.lounge=true;snd.init();say(`You are ${moleName(save.deaths)}. `+(touch?'Drag on the left to walk, on the right to look around.':'WASD to walk, drag to look around, Space to jump.'),4.5);G.hint=1}
+function testPanel(){const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:150px;z-index:5;display:flex;gap:10px;justify-content:center';document.body.appendChild(d);
+  for(const[t,fn]of[['Start at the turtle',()=>{G.lounge=false;enterTm()}],['Just the ending',()=>{save.dia=save.diaHome=save.lit=1;save.sawGather=1;enterSky()}]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:11px 16px;border:0;border-radius:22px;background:#ffd052;color:#3a2416;font:800 14px system-ui';b.onclick=()=>{d.remove();fn()};d.appendChild(b)}}
+function begin(){if(TEST)setTimeout(testPanel,100);$('start').hidden=true;$('gear').hidden=false;$('hud').hidden=$('act').hidden=false;$('opts').hidden=true;G.mode='play';G.place='valley';G.ang=HR;V.cy=START.cy;V.cp=.2;G.lounge=true;snd.init();say(`You are ${moleName(save.deaths)}. `+(touch?'Drag on the left to walk, on the right to look around.':'WASD to walk, drag to look around, Space to jump.'),4.5);G.hint=1}
 
 // ---------- sound ----------
 const snd={c:null,init(){if(this.c){this.c.resume?.();return}try{const A=new(window.AudioContext||window.webkitAudioContext)();this.c=A;this.out=A.createGain();this.out.connect(A.destination);this.out.gain.value=opt.sound?.5:0;
@@ -1349,7 +1351,7 @@ function pose(dt,run,fly,cling){const c=G.clock,mv=opt.motion,s=Math.sin(c*14)*c
   bulge();glints();for(const f of feet)save.boots?f.material.color.setRGB(4,2.6,.3):f.material.color.setRGB(1,1,1)}
 function draw(dt){
   size();const c=G.clock,mv=opt.motion,tall=wd<ht,P=G.place,out=P==='valley',belly=P==='belly',clm=P==='climb',menu=G.mode==='menu';
-  const inE=P==='ear'&&!!E;earG.visible=inE;valleyG.visible=out;tmG.visible=P==='tm';skyG.visible=P==='sky';mouthG.visible=P==='mouth';bellyG.visible=belly||clm;climbG.visible=false;wind.value=mv?c:0;
+  const inE=P==='ear'&&!!E;earG.visible=inE;valleyG.visible=out;tmG.visible=P==='tm';skyG.visible=P==='sky';mouthG.visible=P==='mouth'||P==='tm';bellyG.visible=belly||clm;climbG.visible=false;wind.value=mv?c:0;
   S.background.setHex(out?0x3a2a50:belly||clm?0x1a0b18:0x0a0818);S.fog.color.setHex(out?0x9a6a80:belly||clm?0x1a0b18:0x0a0818);S.fog.near=out?90:40;S.fog.far=out?1100:75;if(belly&&calm()){S.background.setHex(0x12301f);S.fog.color.setHex(0x2c5a3c);S.fog.near=45;S.fog.far=120}else if(belly||clm){S.background.setHex(0x3c1244);S.fog.color.setHex(0x4a2a6a);S.fog.near=24;S.fog.far=62}if(inE){S.background.setHex(0x3a1020);S.fog.near=60;S.fog.far=110}
   glider.visible=out&&V.glide;harness.visible=(out&&V.glide)||(belly&&G.glide);upper.visible=P==='mouth'&&(G.jawY??8)<7.8;upper.position.y=(G.jawY??8)+1;if(G.rope&&G.rope.uv&&G.rope.t>.22){_a.copy(mole.position);_a.y+=HAND;_a.sub(UV).normalize();uvula.quaternion.setFromUnitVectors(_v.set(0,-1,0),_a)}else uvula.rotation.set(mv?Math.sin(c*1.5)*.08-(G.pull?.5:0):0,0,mv?Math.sin(c*1.1)*.07:0);
   bigDrill.visible=P==='mouth'&&G.doing==='drill'&&!!G.lock;
@@ -1554,64 +1556,71 @@ const deco=(()=>{const gold=new T.MeshStandardMaterial({color:0xffcf50,metalness
   return{mine:sign('MINE'),still:sign('STILL MINE'),stool,sol,cush,arms,can}})();
 const BEACON=18500;
 function decorate(){const v=save.hoard||0,k=v/BEACON;deco.mine.visible=v>0&&k<1;deco.still.visible=k>=1;deco.stool.visible=k>=.1;deco.cush.visible=k>=.25;deco.arms.visible=k>=.5;deco.sol.visible=k>=.6&&k<.75;deco.can.visible=k>=.75}
-// ---------- inside the tortoise ----------
-const tmG=new T.Group();tmG.visible=false;S.add(tmG);let TM=null;const TMX=1215,TMY=-560;
+// ---------- inside the tortoise: the same mouth the sleepers have, with diamonds for teeth ----------
+const tmG=new T.Group();tmG.visible=false;mouthG.add(tmG);let TM=null;const TMX=1215,TMY=-560;
 const POOL={drill:['You made the drill sad.','Not even a scratch.','The diamond is polishing the drill.','The drill would like a word.','You’ve found a very expensive way to make sparks.','Turtle — A little to the left.'],
   pull:['Pull all you want. These diamonds aren’t budging.','Still attached.','Try the other arm.','Both feet off the ground. Tooth still in.']},poolN={drill:0,pull:0};
-function tmBuild(){const skin=mat(0x8a2f55,{roughness:.6,emissive:0x2a0818,emissiveIntensity:.7,side:T.BackSide}),tongue=mat(0xe8708a,{roughness:.55,emissive:0x5a1a2a,emissiveIntensity:.5}),gum=mat(0xb8486a,{roughness:.5,emissive:0x3a0a1a,emissiveIntensity:.6});
-  mesh(new T.SphereGeometry(19,40,24),skin,tmG,0,2,-1).scale.set(1,.85,1);
-  mesh(new T.CircleGeometry(17,48),gum,tmG,0,0,0).rotation.x=-Math.PI/2;ball(6,tongue,tmG,0,-1.5,1).scale.set(.85,.3,1.3);
-  mesh(new T.CircleGeometry(3.4,32),new T.MeshBasicMaterial({color:0x14020c,fog:false}),tmG,0,3,-15.5);mesh(new T.TorusGeometry(3.5,.8,12,32),gum,tmG,0,3,-15.4);ball(.9,tongue,tmG,0,5.2,-14.8).scale.set(1,1.5,1);
-  const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d'),gr=q.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,'#241a4a');gr.addColorStop(1,'#070414');q.fillStyle=gr;q.fillRect(0,0,256,256);q.fillStyle='#fff';for(let i=0;i<90;i++){q.globalAlpha=.3+(i*7%10)/14;q.fillRect(i*97%256,i*53%256,2,2)}const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;
-  const teeth=[],geo=new T.IcosahedronGeometry(1,1),spk=[];
-  for(let i=0;i<13;i++){const a=(-1.95+i*.325),x=Math.sin(a)*10.6,z=-Math.cos(a)*10.6+.5,gap=i===4;
-    const m=new T.MeshStandardMaterial({color:0xdff8ff,metalness:.95,roughness:.04,flatShading:true,envMap,envMapIntensity:2.2,emissive:0x5ac8ff,emissiveIntensity:.25});
-    const g=new T.Group();g.position.set(x,0,z);tmG.add(g);ball(1.5,gum,g,0,0,0).scale.y=.45;const t=mesh(geo,m,g,0,gap?2.15:1.75,0);t.scale.set(1.15,2.3,1.15);t.rotation.y=i;
-    if(gap)mesh(new T.CircleGeometry(.9,20),new T.MeshBasicMaterial({color:0x1a0410}),g,0,.7,0).rotation.x=-Math.PI/2;
-    for(let k=0;k<3;k++){const p=puff(0xffffff,.9,true,g);p.position.set(Math.sin(k*2.1+i)*1.2,1+k*1.2,Math.cos(k*2.1+i)*1.2);spk.push(p)}
-    teeth.push({g,t,x,z,i,gap})}
-  const L=new T.PointLight(0xbfe8ff,60,40);L.position.set(0,9,0);tmG.add(L);
-  const bar=new T.Group();{const gold=new T.MeshStandardMaterial({color:0xffc83c,metalness:.8,roughness:.25,emissive:0x6a4000,emissiveIntensity:.5});mesh(new T.CylinderGeometry(.14,.14,4.2,10),gold,bar,0,0,0).rotation.x=Math.PI/2;mesh(new T.TorusGeometry(.4,.14,8,14,4.2),gold,bar,0,0,2.3).rotation.y=Math.PI/2}bar.visible=false;tmG.add(bar);
+function tmBuild(){const teeth=[],spk=[],N=21;
+  for(let i=0;i<N;i++){if(i===10)continue;const p=jaw((i+.5)/N),mo=Math.abs(i-10)>=5,h=(mo?2.1:2.6)+.12*Math.sin(i*5);
+    const m=new T.MeshStandardMaterial({color:0xdff8ff,metalness:.92,roughness:.05,flatShading:true,envMap,envMapIntensity:2.2,emissive:0x3aa8ff,emissiveIntensity:.5});
+    const g=new T.Group();g.position.set(p.x,H(p.x,p.z)-.4,p.z);g.rotation.y=-p.a+Math.PI/2;tmG.add(g);
+    const t=mesh(lowerGeo('round',mo,false,h),m,g,0,h/2,0),gum=mesh(new T.TorusGeometry(.92,.3,8,18),flesh2,g,0,.42,0);gum.rotation.x=Math.PI/2;gum.scale.set(mo?1.05:.92,mo?1.08:.78,1);
+    for(let k=0;k<2;k++){const q=puff(0xffffff,.9,true,g);q.position.set(Math.sin(k*3+i)*.7,.8+k*1.2,Math.cos(k*3+i)*.7);spk.push(q)}
+    teeth.push({g,t,h,i,x:p.x,z:p.z,inx:p.x*.8,inz:p.z>0?p.z*.8:p.z})}
+  const bar=new T.Group();{const gold=new T.MeshStandardMaterial({color:0xffc83c,metalness:.8,roughness:.25,emissive:0x6a4000,emissiveIntensity:.5});mesh(new T.CylinderGeometry(.12,.12,3,10),gold,bar,0,0,0).rotation.x=Math.PI/2;mesh(new T.TorusGeometry(.35,.12,8,14,4.2),gold,bar,0,0,1.6).rotation.y=Math.PI/2}bar.visible=false;tmG.add(bar);
   const hold=[QR.legs,QR.hand],kn=knightBody();kn.scale.setScalar(.6);tmG.add(kn);const legs=QR.legs,hand=QR.hand;[QR.legs,QR.hand]=hold;
   if(QR.sword){const sw=fit(QR.sword.clone(true),3.4);sw.visible=true;sw.rotation.set(.35,0,-.12);sw.position.set(.36,-1.6,.35);hand.add(sw)}
-  const prize=mesh(geo,teeth[4].t.material,tmG,0,0,0);prize.scale.set(.7,1.2,.7);prize.visible=false;
-  TM={teeth,spk,bar,kn,legs,prize,x:0,z:8,near:null,held:0,said:0,wedge:false,pop:0,cool:0,t:0}}
+  const prize=mesh(new T.IcosahedronGeometry(1,1),teeth[0].t.material,tmG,0,0,0);prize.scale.set(.7,1.2,.7);prize.visible=false;
+  TM={teeth,spk,bar,kn,legs,prize,x:0,z:2,near:null,sel:teeth[0],held:0,said:0,go:false,lift:0,pop:0,cool:0,sink:0,warn:0,t:0,py:2}}
 const hasKnight=()=>!!(Qs.knight&&Qs.sword);
-function enterTm(){if(!TM)tmBuild();const n=moleName(save.deaths);G.place='tm';V.ctx=null;TM.x=0;TM.z=7.5;TM.wedge=false;TM.pop=0;G.hold=false;snd.tone(120,.8,'sine',.4,60);
-  TM.teeth[4].t.visible=!save.dia;TM.prize.visible=false;TM.bar.visible=false;
+function enterTm(){if(!TM)tmBuild();const n=moleName(save.deaths);G.place='tm';V.ctx=null;Object.assign(TM,{x:0,z:3.5,go:false,pop:0,lift:0,sink:0,warn:0,near:null,py:H(0,3.5)});G.ang=Math.PI;G.hold=false;first=true;look.set(0,0,-2);snd.tone(120,.8,'sine',.4,60);
+  TM.teeth.forEach(t=>{t.t.visible=save.dia!==t.i+1;t.t.position.y=t.h/2;t.t.rotation.z=0});TM.prize.visible=false;TM.bar.visible=false;
   if(!save.tmSeen){save.tmSeen=1;store();qSay('Turtle — Golden apples are in season.');qSay(n+' — How many?');qSay('Turtle — A whole tree.')}
-  if(hasKnight()&&!save.dia)say('Sir Cactus — The cat says one of these has a gap.',3.5)}
-function leaveTm(hatch){G.place='valley';G.hold=false;const Q=V.space;if(Q){Q.noTm=5;Q.climb=null}
-  Object.assign(V,hatch?{x:1100,y:-330,z:520,vx:0,vz:14}:{x:TMX+95,y:TMY,z:0,vx:16,vz:0},{vy:0,air:true,glide:true,cling:false,auto:false,ctx:null,cy:-Math.PI/2});G.ang=hatch?0:Math.PI/2;first=true;
+  if(hasKnight()&&!save.dia)say('Sir Cactus — The cat says we only need one.',3.5)}
+// you always come out standing on top of his head, never tumbling into space
+function leaveTm(hatch){G.place='valley';G.hold=false;if(QR.lv)QR.lv.hidden=true;const Q=V.space;if(Q){Q.noTm=4;Q.climb=null;Q.on=null}
+  const h=turtle.userData.H(880,0),y=(h>-9000?h:-378)+(hatch?8:1);
+  Object.assign(V,{x:880,y,z:0,vx:0,vz:0,vy:0,air:true,glide:false,cling:false,auto:false,ctx:null,cy:-Math.PI/2});G.ang=Math.PI/2;first=true;
   if(hatch){burst(V.x,V.y,V.z,0xbfe9ff,40);snd.tone(500,.14,'square',.35,150);say('POP!',2)}}
-const tmAct=()=>{const t=TM.near;if(!t)return'Look around';if(TM.wedge)return'Blow whistle';if(t.gap&&!save.dia&&Qs.crowbar)return'Wedge crowbar';return t.i%2?'Drill':'Pull'};
-function tmPress(){const t=TM.near,n=moleName(save.deaths);if(!t||TM.pop)return;
-  if(TM.wedge){snd.tone(90,.9,'sawtooth',.4,200);setTimeout(()=>snd.tone(900,.35,'sine',.4,1600),120);G.shake=.5;
-    if(hasKnight()){TM.wedge=false;TM.pop=.001;save.dia=1;store();say('TOOOT!',1.6);qSay('A DIAMOND TOOTH!');qSay(n+' — Mine.')}
-    else{TM.wedge=false;TM.bar.visible=false;t.t.position.y=2.15;say('TOOOT! …The moment you let go, it slipped.',3.5);qSay('You need another pair of hands.')}return}
-  if(t.gap&&!save.dia){if(!Qs.crowbar){say('There’s a gap under this one. A crowbar would fit.',3.5);return}
-    if(!Qs.whistle){TM.lift=1;say(hasKnight()?'Sir Cactus holds it. It needs a great big gust.':'It lifts! Somebody has to hold it.',3.5);return}
-    TM.wedge=true;TM.bar.visible=true;TM.bar.position.set(t.x*.78,1.1,t.z*.78+.1);TM.bar.lookAt(0,4,.5);snd.tone(200,.3,'square',.3,120);
-    say(hasKnight()?'Sir Cactus braces the crowbar. Blow!':'It lifts! Somebody has to hold it. (Try blowing?)',3.5);return}
-  if(t.gap&&save.dia)say('Turtle — I can whistle through there now.',3)}
-function tmStep(dt){const D=TM;D.t+=dt;let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m;m=1}
-  V.vx=V.vz=0;D.x+=ix*TUNE.walk*dt;D.z+=iz*TUNE.walk*dt;if(m>.1){G.ang=Math.atan2(ix,iz);if(D.wedge){D.wedge=false;D.bar.visible=false}}
-  const r=Math.hypot(D.x,D.z-.5);if(r>8.6&&D.z<6){D.x*=8.6/r;D.z=(D.z-.5)*8.6/r+.5}D.x=clamp(D.x,-9,9);
-  if(D.z<-7.4&&Math.abs(D.x)<2){say('Down the hatch…',1.5);leaveTm(true);return}
-  if(D.z>9.5){leaveTm(false);return}
-  D.near=null;let bd=3.4;for(const t of D.teeth){if(t.gap&&save.dia&&D.pop===0){}const d=Math.hypot(D.x-t.x*.86,D.z-t.z*.86);if(d<bd){bd=d;D.near=t}}
+const tmAct=()=>{if(TM.go)return'Blow whistle';const t=TM.near;if(!t||TM.pop)return'Look around';if(!save.dia&&Qs.crowbar)return'Pry it';return t.i%2?'Drill':'Pull'};
+function tmPress(){if(TM.sink)return;
+  if(TM.go){TM.go=false;leaveTm(false);blowHome();return}
+  const t=TM.near;if(!t||TM.pop||TM.lift||save.dia||!Qs.crowbar)return;
+  if(!Qs.whistle){say('Sir Cactus — Not without a ride home. We need that snore whistle.',3.5);return}
+  TM.sel=t;TM.bar.visible=true;TM.bar.position.set(t.inx,H(t.inx,t.inz)+.9,t.inz);TM.bar.lookAt(t.x,H(t.x,t.z)+.4,t.z);snd.tone(200,.3,'square',.3,120);
+  if(hasKnight()){TM.pop=.001;say('Sir Cactus leans on the crowbar with you…',2)}else{TM.lift=1;say('It lifts! Somebody has to hold it.',3.5)}}
+function tmStep(dt){const D=TM;D.t+=dt;
+  if(D.sink){D.sink+=dt;V.vx=V.vz=0;if(D.sink>1.3)leaveTm(true);return}
+  let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m;m=1}
+  V.vx=V.vz=0;const oz=D.z;D.x+=ix*TUNE.speed*dt;D.z+=iz*TUNE.speed*dt;if(m>.1)G.ang=Math.atan2(ix,iz);
+  if(D.z>0){const e=Math.hypot(D.x/(JX*.8),D.z/(JZ*.8));if(e>1){D.x/=e;D.z/=e}}else D.x=clamp(D.x,-7.2,7.2);
+  if(D.z<-5&&Math.abs(D.x)>3.6){if(oz>=-5)D.z=-5;else D.x=3.6*Math.sign(D.x)}
+  if(D.z<-4.6&&!D.warn){D.warn=1;say('His throat. Keep walking to go down it.',2.5)}else if(D.z>-3)D.warn=0;
+  if(D.z<-7.4){D.sink=.001;say('Down the hatch…',1.5);snd.tone(500,1.1,'sine',.5,60);return}
+  D.near=null;let bd=2.6;for(const t of D.teeth){if(save.dia===t.i+1)continue;const d=Math.hypot(D.x-t.inx,D.z-t.inz);if(d<bd){bd=d;D.near=t}}
   const t=D.near,a=t&&tmAct();
   if(t&&G.hold&&(a==='Drill'||a==='Pull')){const k=a.toLowerCase();G.ang=Math.atan2(t.x-D.x,t.z-D.z);D.held+=dt;G.shake=Math.max(G.shake,.08);
-    if((D.cool-=dt)<=0){D.cool=k==='drill'?.14:.5;burst(t.x*.9,2.2,t.z*.9,0xcff4ff,k==='drill'?5:3);snd.tone(k==='drill'?700+Math.random()*300:180,.12,k==='drill'?'sawtooth':'square',.12,k==='drill'?900:120)}
+    if((D.cool-=dt)<=0){D.cool=k==='drill'?.14:.5;burst(t.x*.92,H(t.x,t.z)+1.4,t.z*.92,0xcff4ff,k==='drill'?5:3);snd.tone(k==='drill'?700+Math.random()*300:180,.12,k==='drill'?'sawtooth':'square',.12,k==='drill'?900:120)}
     if(D.held>1.3&&D.t-D.said>4){D.said=D.t;D.held=0;const L=POOL[k];say(L[poolN[k]++%L.length],3)}}
   else D.held=0;
-  if(D.lift){D.lift+=dt;const q=D.teeth[4];q.t.position.y=2.15+Math.sin(Math.min(1,(D.lift-1)/1.4)*Math.PI)*.6;if(D.lift>2.4){D.lift=0;q.t.position.y=2.15}}
-  const q=D.teeth[4];if(D.wedge)q.t.position.y=lerp(q.t.position.y,2.8,ease(dt,6));
-  if(D.pop){D.pop+=dt;q.t.visible=false;D.bar.visible=false;const p=D.prize,u=ss(0,1.1,D.pop);p.visible=D.pop<3.5;p.position.set(lerp(q.x,D.x,u),lerp(2.8,4.6,u)+Math.sin(u*Math.PI)*2.5,lerp(q.z,D.z,u));p.rotation.y+=dt*3;if(D.pop>3.5){D.pop=0;snd.win()}}}
-function tmDraw(dt,c,mv,tall,sh){const D=TM;let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.order='XYZ';mole.rotation.set(0,mole.rotation.y+da*ease(dt,12),0);mole.position.set(D.x,0,D.z);pose(dt,Math.hypot(inp.x,inp.z)*6,false,false);glider.visible=false;
-  D.spk.forEach((p,i)=>p.scale.setScalar(Math.max(0,Math.sin((mv?c:1)*3+i*2.7))**8*1.6));D.teeth.forEach(t=>t.t.material.emissiveIntensity=.2+.18*Math.sin((mv?c:0)*2+t.i));
-  D.kn.visible=hasKnight();if(D.kn.visible){const q=D.teeth[4],bx=D.wedge?q.x*.62+1.6:D.x+2.4,bz=D.wedge?q.z*.62+1.2:D.z+1;D.kn.position.x=lerp(D.kn.position.x,bx,ease(dt,6));D.kn.position.z=lerp(D.kn.position.z,bz,ease(dt,6));D.kn.position.y=0;D.kn.rotation.y=D.wedge?Math.atan2(q.x-bx,q.z-bz):G.ang;D.legs.forEach((l,i)=>l.rotation.x=mv&&Math.hypot(inp.x,inp.z)>.1?Math.sin(c*11+i*Math.PI)*.7:0)}
-  cam.near=.3;cam.far=200;cam.fov=tall?68:52;cam.position.set(D.x*.35+rnd(-sh,sh),tall?14:12,D.z*.45+(tall?16:14)+rnd(-sh,sh));cam.updateProjectionMatrix();cam.lookAt(D.x*.5,1,D.z*.5-3.5)}
+  const q=D.sel,base=q.h/2;
+  if(D.lift){D.lift+=dt;q.t.position.y=base+Math.sin(Math.min(1,(D.lift-1)/1.4)*Math.PI)*.7;if(D.lift>2.4){D.lift=0;q.t.position.y=base;D.bar.visible=false}}
+  if(D.pop){D.pop+=dt;const p=D.prize,top=H(q.x,q.z)+1.6;
+    if(D.pop<1.3){q.t.position.y=base+D.pop*.7;q.t.rotation.z=Math.sin(D.pop*40)*.09;G.shake=.1}
+    else{if(!save.dia){save.dia=q.i+1;store();snd.win();burst(q.x,top,q.z,0xcff4ff,40);say('A DIAMOND TOOTH!',2)}
+      q.t.visible=false;D.bar.visible=false;const u=ss(1.3,2.4,D.pop);p.visible=D.pop<4.5;p.position.set(lerp(q.x,D.x,u),lerp(top,D.py+4.4,u)+Math.sin(u*Math.PI)*2.5,lerp(q.z,D.z,u));p.rotation.y+=dt*3;
+      if(D.pop>4.5){D.pop=0;D.go=true;say('Sir Cactus — Let’s go home.',4);snd.win()}}}}
+function tmDraw(dt,c,mv,tall,sh){const D=TM;let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.order='XYZ';mole.rotation.set(0,mole.rotation.y+da*ease(dt,14),0);
+  D.py=lerp(D.py,H(D.x,D.z),ease(dt,15));mole.position.set(D.x,D.py,D.z);pose(dt,Math.hypot(inp.x,inp.z)*6,false,false);glider.visible=false;
+  if(D.sink){const k=D.sink;mole.position.y-=k*k*5;mole.position.z-=k*2;mole.rotation.y+=k*9;mole.rotation.x=k*1.6}
+  level.visible=false;upper.visible=false;water.visible=false;rope.visible=noose.visible=false;gusts.m.material.opacity=0;breath.forEach(m=>m.material.opacity=0);floorM.scale.y=1;vault.scale.set(1,1,1);
+  flames.forEach(([f,q],i)=>{const k=mv?1+Math.sin(c*13+i*2)*.14:1;f.scale.y=1.8*k;q.scale.setScalar(3.4*k)});
+  D.spk.forEach((p,i)=>p.scale.setScalar(Math.max(0,Math.sin((mv?c:1)*3+i*2.7))**8*1.5));D.teeth.forEach(t=>t.t.material.emissiveIntensity=.45+.25*Math.sin((mv?c:0)*2+t.i));
+  D.kn.visible=hasKnight();if(D.kn.visible){const q=D.sel,w=D.pop>0&&D.pop<1.3,bx=w?q.inx*.86:D.x+(D.x>3?-2.2:2.2),bz=w?q.inz*.86+.6:D.z+.8;D.kn.position.x=lerp(D.kn.position.x,bx,ease(dt,6));D.kn.position.z=lerp(D.kn.position.z,bz,ease(dt,6));D.kn.position.y=H(D.kn.position.x,D.kn.position.z);D.kn.rotation.y=w?Math.atan2(q.x-bx,q.z-bz):G.ang;D.legs.forEach((l,i)=>l.rotation.x=mv&&Math.hypot(inp.x,inp.z)>.1?Math.sin(c*11+i*Math.PI)*.7:0)}
+  cam.near=.3;cam.far=1100;cam.fov=tall?58:46;const fx=D.x*(tall?.72:.35),fz=D.z*(tall?.42:.3)-(tall?2.2:2.6);look.x=lerp(look.x,fx,ease(dt,4));look.z=lerp(look.z,fz,ease(dt,4));
+  cam.position.set(look.x+rnd(-sh,sh),(tall?14.8:12.4)+rnd(-sh,sh),look.z+18);cam.updateProjectionMatrix();cam.lookAt(look.x*.96,1.5,look.z-.6);
+  let lv=QR.lv;if(!lv){lv=QR.lv=document.createElement('button');lv.textContent='Leave';lv.style.cssText='position:fixed;right:18px;bottom:190px;z-index:4;width:82px;height:82px;border-radius:50%;border:0;background:#ff8a9a;color:#3a1020;font:800 15px system-ui;box-shadow:0 6px 0 #c2506a';document.body.appendChild(lv);lv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.place==='tm'&&G.mode==='play'&&!TM.sink&&!TM.pop)leaveTm(false)})}
+  lv.hidden=G.mode!=='play'||!!D.go||D.pop>0}
 // ---------- out among the stars with a friend ----------
 let tripN=null;
 function spaceFriends(dt){const Q=V.space;if(!Q){tripN=null;return}
@@ -1622,19 +1631,18 @@ function spaceFriends(dt){const Q=V.space;if(!Q){tripN=null;return}
   V.ctx=on&&V.x>900&&Math.abs(V.z)<260&&!Q.noTm?'tm':null;
   if(V.air&&!Q.noTm&&G.mode==='play'&&Math.hypot(V.x-TMX,(V.y-TMY)*.7,V.z)<170){enterTm();return}
   if(Qs.sword&&CACT.g){const tx=V.x-Math.cos(V.cy)*4,tz=V.z+Math.sin(V.cy)*4,th=TH(tx,tz),ty=on?(th>-9000&&Math.abs(th-V.y)<6?th:V.y):V.y-1.5;CACT.x=tx;CACT.z=tz;CACT.g.position.lerp(_a.set(tx,ty,tz),CACT.g.position.distanceTo(_a)>30?1:ease(dt,7));CACT.g.rotation.y=G.ang;qKnight()}}
-function blowHome(){if(!V.space||G.place!=='valley'||G.mode!=='play')return;endSpace();Object.assign(V,{x:70,z:70,vx:-12,vz:-12,vy:0,air:true,glide:true,cling:false,auto:false,ctx:null});V.y=land3(70,70)+110;G.ang=Math.atan2(-1,-1);V.cy=Math.atan2(70,70);first=true;CACT.x=60;CACT.z=75;burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! Glide home.',3)}
+function blowHome(){if(G.place!=='valley'||G.mode!=='play')return;endSpace();Object.assign(V,{x:70,z:70,vx:-12,vz:-12,vy:0,air:true,glide:true,cling:false,auto:false,ctx:null});V.y=land3(70,70)+110;G.ang=Math.atan2(-1,-1);V.cy=Math.atan2(70,70);first=true;CACT.x=60;CACT.z=75;burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! Glide home.',3)}
 // ---------- the beacon on the chair ----------
 const bcn=(()=>{const g=new T.Group();chair.add(g);g.position.set(-3.1,0,-.6);g.visible=false;
-  const gem=mesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xdff8ff,metalness:.95,roughness:.04,flatShading:true,envMap,envMapIntensity:2.2,emissive:0x5ac8ff,emissiveIntensity:.5}),g,0,2,0);gem.scale.set(.8,1.7,.8);
-  mesh(new T.CylinderGeometry(.7,.9,.7,16),mat(0xffcf50,{emissive:0x6a4200,emissiveIntensity:.5}),g,0,.3,0);
-  const glow=new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}),light=new T.Group();light.position.y=2.4;g.add(light);
+  const gem=mesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0xdff8ff,metalness:.95,roughness:.04,flatShading:true,envMap,envMapIntensity:2.2,emissive:0x5ac8ff,emissiveIntensity:.5}),g,0,.75,0);gem.scale.set(.85,1.7,.85);gem.rotation.z=.3;
+  const glow=new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}),light=new T.Group();light.position.y=1.2;g.add(light);
   const col=new T.Mesh(new T.CylinderGeometry(3,.7,600,20,1,true),glow);col.position.y=300;light.add(col);
   const rays=new T.Group();light.add(rays);for(let i=0;i<12;i++){const a=i*Math.PI/6,q=new T.Mesh(new T.PlaneGeometry(.5,i%2?14:22),glow);q.position.set(-Math.sin(a)*9,Math.cos(a)*9,0);q.rotation.z=a;rays.add(q)}
   return{g,gem,light,rays,t:0}})();
 function beaconStep(dt){const atHome=G.place==='valley'&&G.mode==='play'&&!V.space&&!V.air&&Math.hypot(V.x-START.x,V.z-START.z)<Math.max(10.5,hoardR(hoardH())+2);
-  bcn.g.visible=!!save.diaHome;bcn.light.visible=!!save.lit;bcn.gem.rotation.y+=dt*.8;if(opt.motion)bcn.rays.rotation.z+=dt*.25;
+  bcn.g.visible=!!save.diaHome;bcn.light.visible=!!save.lit;if(opt.motion)bcn.rays.rotation.z+=dt*.25;
   const k=(save.hoard||0)/BEACON;
-  if(atHome&&save.dia&&!save.diaHome){save.diaHome=1;store();snd.win();burst(START.x,chair.position.y+3,START.z,0xcff4ff,50);if(k<1)qSay('A very nice diamond. In a very large shadow.')}
+  if(atHome&&save.dia&&!save.diaHome){save.diaHome=1;store();snd.win();say('You tuck the diamond into the gold.',3);burst(START.x,chair.position.y+3,START.z,0xcff4ff,50);if(k<1)qSay('A very nice diamond. In a very large shadow.')}
   if(atHome&&save.diaHome&&!save.lit){if(k>=1){save.lit=1;store();bcn.t=.001;snd.win();[523,784,1047,1568].forEach((f,i)=>setTimeout(()=>snd.tone(f,1.4,'sine',.35,f),i*350));say('The diamond catches the light…',4)}
     else if(!QR.more){QR.more=1;qSay('The beacon needs more gold under it: '+Math.floor(k*100)+'% there.')}}
   if(!atHome)QR.more=0;
@@ -1649,10 +1657,11 @@ function skyBuild(){const M=(c,e=.35,o={})=>new T.MeshStandardMaterial({color:c,
   {const p=[];let q=9;const rn=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=0;i<900;i++){const a=rn()*6.283,b=Math.acos(rn()*2-1),R=900;p.push(Math.sin(b)*Math.cos(a)*R,Math.cos(b)*R,Math.sin(b)*Math.sin(a)*R)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));skyG.add(new T.Points(g,new T.PointsMaterial({color:0xffffff,size:2.4,fog:false,sizeAttenuation:false})))}
   for(const[x,y,z,c,r]of[[-90,110,-520,0xff6ac0,330],[110,60,-540,0x6a8aff,300],[0,170,-560,0xffb060,260],[-240,-20,-470,0x9a5aff,280],[250,130,-460,0x40d0c0,240]]){const p=puff(c,.34,true,skyG);p.material.fog=false;p.position.set(x,y,z);p.scale.set(r,r,1)}
   // the golden apple tree
-  const tree=new T.Group();tree.position.set(0,20,-330);skyG.add(tree);{const bark=M(0x8a5a2a,.3),leaf=M(0xe8b830,.55,{flatShading:true}),apple=M(0xffe070,.95);
+  const tree=new T.Group();tree.position.set(0,20,-330);skyG.add(tree);{const bark=M(0x8a5a2a,.3),leaf=M(0xc8901c,.3,{flatShading:true}),apple=M(0xffe070,.95);
     add(tree,new T.CylinderGeometry(9,16,90,12),bark,0,-20,0);for(let i=0;i<5;i++){const a=i*1.256,r=add(tree,new T.CylinderGeometry(1.5,5,50,8),bark,Math.cos(a)*14,-62,Math.sin(a)*14);r.rotation.z=Math.cos(a)*.9;r.rotation.x=-Math.sin(a)*.9}
     const ico=new T.IcosahedronGeometry(1,1);for(const[x,y,z,r]of[[0,48,0,40],[-38,32,6,27],[38,32,-4,28],[-18,66,-8,26],[22,64,8,25],[0,34,26,24]])add(tree,ico,leaf,x,y,z,r);
     for(let i=0;i<44;i++){const a=i*2.4,u=i/44,r=28+18*Math.sin(u*9);add(tree,sph,apple,Math.cos(a)*r,18+u*62,Math.abs(Math.sin(a))*r*.8+10,3)}
+    {const br=add(tree,cyl,bark,0,60,46,1.6,40,1.6);br.rotation.x=Math.PI/2;add(tree,cyl,bark,0,59,65.5,.45,3,.45);add(tree,sph,M(0xffc010,.45,{metalness:.65,roughness:.18,envMap,envMapIntensity:1.4}),0,54,66,4.5,4.3,4.5);const sh=puff(0xffffff,.8,true,tree);sh.material.fog=false;sh.position.set(-1.8,56,70.8);sh.scale.set(2,2,1);add(tree,sph,M(0x5aa84a,.4),2,59,66,2.2,.35,1.1).rotation.z=.4}
     const h=puff(0xffe27a,.6,true,tree);h.material.fog=false;h.scale.set(250,250,1);h.position.set(0,40,-30)}
   // a world in a bowl, the same shape as home
   const world=(kind)=>{const g=new T.Group(),bronze=M(0x8a5a30,.25,{metalness:.5,roughness:.45,side:T.DoubleSide}),gold=M(0xffcf50,.55,{metalness:.7,roughness:.3});
@@ -1675,27 +1684,47 @@ function skyBuild(){const M=(c,e=.35,o={})=>new T.MeshStandardMaterial({color:c,
     if(kind==='sand'){const skin=M(0xa89098,.3);add(g,sph,skin,0,-26,-3,21,16,25);add(g,sph,skin,0,-24,28,13,13,11);for(const x of[-5,5]){add(g,sph,M(0x201018,.1),x,-20,38,1.6);const tusk=add(g,cone,M(0xfff6e0,.4),x,-33,38,1.4,9,1.4);tusk.rotation.x=2.5}
       for(const sx of[-1,1]){const f=new T.Group();f.position.set(sx*11,-22,25);g.add(f);add(f,sph,skin,sx*9,0,0,11,13,1.6);anim.push([f,'y',sx*.4])}for(let i=0;i<7;i++)add(g,sph,skin,0,-27-i*3.4,38+Math.sin(i*.6)*5,4-i*.42);for(const[x,z]of[[-12,10],[12,10],[-12,-16],[12,-16]]){const l=add(g,cyl,skin,x,-42,z,5,14,5);anim.push([l,'x',.18*Math.sign(x*z)])}}
     const w=world(kind);g.add(w);return{g,w,anim,kind}};
+  const swarm=(()=>{const merge=parts=>{const out=[];for(const[geo,x,y,z,sx,sy,sz]of parts){const a=(geo.index?geo.toNonIndexed():geo).attributes.position;for(let i=0;i<a.count;i++)out.push(a.getX(i)*sx+x,a.getY(i)*sy+y,a.getZ(i)*sz+z)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(out,3));return g};
+    const b=new T.SphereGeometry(1,9,7),c=new T.ConeGeometry(1,1,3),bowl=[new T.CylinderGeometry(1,.55,1,10),0,1.25,0,2.6,.9,2.6],peak=[c,0,2.3,0,1,1.8,1];
+    const kinds=[merge([[b,0,0,0,1.8,1.3,4],[b,0,0,-4.6,2.6,.35,1.1],[b,-2,-.6,.6,1.6,.25,.9],[b,2,-.6,.6,1.6,.25,.9],bowl,peak]),merge([[b,0,0,0,1,1,3],[c,-3.6,0,0,3.6,.3,2.6],[c,3.6,0,0,3.6,.3,2.6],[b,-3.8,0,-.4,3.4,.18,1.7],[b,3.8,0,-.4,3.4,.18,1.7],bowl]),merge([[b,0,0,0,3,1.3,3.4],[b,0,0,4.2,1.1,1,1.5],[b,-3,-.3,2,1.8,.3,.8],[b,3,-.3,2,1.8,.3,.8],[b,-2.6,-.3,-2.4,1.3,.3,.7],[b,2.6,-.3,-2.4,1.3,.3,.7],bowl,peak])];
+    let q=31;const rn=()=>(q=(q*16807)%2147483647)/2147483647,N=140,cols=[0x2a1c52,0x4a3a86,0x6a58a8,0x8a78c4].map(h=>new T.Color(h));
+    return kinds.map(geo=>{const im=new T.InstancedMesh(geo,new T.MeshBasicMaterial({color:0xffffff,fog:false}),N);im.frustumCulled=false;skyG.add(im);const P=[];for(let i=0;i<N;i++){im.setColorAt(i,cols[i%4]);
+        const a=rn()*6.283,e=(rn()-.5)*2.2,R=420+rn()*420,ga=rn()*6.283,gr=42+rn()*170,side=rn()<.5?-1:1;
+        P.push({s:new T.Vector3(Math.cos(a)*R,e*R*.45,150+Math.sin(a)*R),g:new T.Vector3(Math.cos(ga)*gr,-55+(rn()-.35)*150,120+Math.sin(ga)*gr*.8),t:new T.Vector3(side*(58+rn()*220),-100+rn()*260,-440+rn()*250),k:.6+rn()*1.5,w:rn()*6.283,d:rn()*2.5})}return{im,P}})})();
   const list=['home','snow','sea','sand'].map(beast);list.forEach(b=>skyG.add(b.g));
   const rider=new T.Group();skyG.add(rider);
-  SKY={list,rider,tree,t:0,phase:0,x:0,y:0,z:0,vx:0,vz:0,land:null}}
+  SKY={swarm,list,rider,tree,t:0,phase:0,x:0,y:0,z:0,vx:0,vz:0,land:null}}
 const SPOT3={snow:[-50,-16,-128],sea:[0,-30,-200],sand:[50,-16,-128]};
 function card(html,btn,fn){let e=QR.card;if(!e){e=QR.card=document.createElement('div');e.style.cssText='position:fixed;left:18px;right:18px;top:30%;z-index:6;text-align:center;padding:22px 16px;border-radius:22px;background:rgba(20,10,40,.86);color:#fff3dc;font:800 24px system-ui';document.body.appendChild(e)}
   e.innerHTML=html+(btn?'<br><button style="margin-top:16px;padding:12px 20px;border:0;border-radius:24px;background:#ffd052;color:#3a2416;font:800 16px system-ui">'+btn+'</button>':'');e.hidden=false;if(btn)e.querySelector('button').onclick=()=>{e.hidden=true;fn()}}
-function enterSky(){if(!SKY)skyBuild();const K=SKY;G.place='sky';G.hold=false;K.t=0;K.phase=0;K.land=null;V.ctx=null;hushCactus();if(QR.gb)QR.gb.hidden=true;$('msg').textContent='';G.msgT=0;qq.length=0}
+function enterSky(){if(!SKY)skyBuild();const K=SKY;G.place='sky';G.hold=false;K.t=0;K.phase=0;K.mark=0;K.land=null;V.ctx=null;hushCactus();if(QR.gb)QR.gb.hidden=true;$('msg').textContent='';G.msgT=0;qq.length=0}
 function skyExit(){G.place='valley';Object.assign(V,{x:START.x,z:START.z,vx:0,vz:0,vy:0,air:false,glide:false,cling:false,auto:false,ctx:null});V.y=chair.position.y+.2;G.lounge=true;first=true;$('act').style.visibility=''}
 function skyStep(dt){const K=SKY;K.t+=dt;
-  if(K.phase===0){if(K.t>15){K.phase=1;K.x=0;K.y=110;K.z=20;K.vx=K.vz=0;say('Pick a world. Glide to it.',5);snd.tone(500,.9,'sine',.35,1400)}return}
-  if(K.phase===1){let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m}const k=ease(dt,1.8);K.vx+=(ix*26-K.vx)*k;K.vz+=(iz*26-K.vz)*k;const py=K.y;K.x+=K.vx*dt;K.z+=K.vz*dt;K.y-=13*dt;if(Math.hypot(K.vx,K.vz)>2)G.ang=Math.atan2(K.vx,K.vz);else G.ang=Math.PI;
+  if(K.phase===0){const t=K.t,mark=(n,at,fn)=>{if(t>=at&&K.mark<n){K.mark=n;fn()}};
+    mark(1,.5,()=>say('They’ve seen the light.',4));mark(2,9,()=>{say('…',1);snd.tone(110,3,'sine',.3,220)});mark(3,24,()=>{snd.win();say(moleName(save.deaths)+' — Mine.',2.4)});mark(4,26.6,()=>{snd.tone(900,1.4,'sine',.35,120);say('Slipped!',2)});
+    let b=QR.skip;if(!b){b=QR.skip=document.createElement('button');b.textContent='Skip';b.style.cssText='position:fixed;right:14px;bottom:24px;z-index:5;padding:10px 18px;border:0;border-radius:20px;background:rgba(20,10,40,.8);color:#fff3dc;font:700 14px system-ui';document.body.appendChild(b);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(SKY&&SKY.phase===0)SKY.t=99})}b.hidden=!save.sawGather;
+    if(t>29){save.sawGather=1;store();b.hidden=true;K.phase=1;K.x=0;K.y=90;K.z=-40;K.vx=K.vz=0;say('Pick a world. Glide to it.',5);snd.tone(500,.9,'sine',.35,1400)}return}
+  if(K.phase===1){let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m}const k=ease(dt,1.8);K.vx+=(ix*30-K.vx)*k;K.vz+=(iz*30-K.vz)*k;const py=K.y;K.x+=K.vx*dt;K.z+=K.vz*dt;K.y-=13*dt;if(Math.hypot(K.vx,K.vz)>2)G.ang=Math.atan2(K.vx,K.vz);else G.ang=Math.PI;
     for(const n in SPOT3){const[x,y,z]=SPOT3[n],d=Math.hypot(K.x-x,K.z-z);const top=y+(n!=='sea'&&d<6?8*(1-d/6):0);if(d<19.5&&py>=top-.4&&K.y<=top){K.y=top;K.phase=2;K.land=n;snd.win();burst(K.x,K.y+1,K.z,0xffd052,40);card('Stay tuned for World 2','Back to my hill',skyExit)}}
-    if(K.y<-95){K.x=0;K.y=110;K.z=20;K.vx=K.vz=0;say('Missed! Up you go again.',3);snd.tone(300,.8,'sine',.35,90)}}}
-function skyDraw(dt,c,mv,tall){const K=SKY,u=K.phase?1:ss(1,12,K.t),t=mv?c:0;
-  for(const b of K.list){let x,y,z;if(b.kind==='home'){x=0;y=lerp(-30,-48,u);z=lerp(150,62,u)}else{const p=SPOT3[b.kind];x=lerp(p[0]*3.2,p[0],u);y=lerp(p[1]+(b.kind==='sea'?-60:35),p[1],u);z=lerp(p[2]+(b.kind==='sea'?-20:110),p[2],u)}
+    if(K.y<-95){K.x=0;K.y=90;K.z=-40;K.vx=K.vz=0;say('Missed! Up you go again.',3);snd.tone(300,.8,'sine',.35,90)}}}
+const _sm=new T.Object3D(),_sp=new T.Vector3();
+function skyDraw(dt,c,mv,tall){const K=SKY,T0=K.phase?99:K.t,t=mv?c:0,go=ss(9,17,T0),u=K.phase?1:ss(2,15,T0);
+  for(const{im,P}of K.swarm){P.forEach((o,i)=>{const a=ss(o.d,o.d+6.5,T0),g=ss(9+o.d*.6,15.5+o.d*.6,T0);_sp.lerpVectors(o.s,o.g,a).lerp(o.t,g);_sm.position.copy(_sp);_sm.position.y+=Math.sin(t*1.3+o.w)*2.5;
+      const h=g>0?o.t:o.g,f=g>0?o.g:o.s;_sm.rotation.set(0,(g>0?g:a)<.97?Math.atan2(h.x-f.x,h.z-f.z):Math.PI,Math.sin(t*2+o.w)*.14);_sm.scale.set(o.k,o.k*(1+Math.sin(t*4+o.w)*.18),o.k);_sm.updateMatrix();im.setMatrixAt(i,_sm.matrix)});im.instanceMatrix.needsUpdate=true}
+  for(const b of K.list){let x,y,z;if(b.kind==='home'){x=0;y=lerp(-30,-48,go);z=lerp(150,62,go)}else{const p=SPOT3[b.kind];x=lerp(p[0]*4,p[0],u);y=lerp(p[1]+(b.kind==='sea'?-90:55),p[1],u);z=lerp(p[2]+(b.kind==='sea'?120:330),p[2],u)}
     b.g.position.set(x,y+(K.phase?0:Math.sin(t*.8+x)*2),z);for(const[o,ax,amp]of b.anim)o.rotation[ax]=Math.sin(t*1.7)*amp}
-  const ride=K.phase>0;mole.visible=true;if(ride){mole.position.set(K.x,K.y,K.z);mole.rotation.order='XYZ';let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.set(0,mole.rotation.y+da*ease(dt,6),0)}
-  else{const b=K.list[0].g.position;mole.position.set(b.x+3,b.y+9,b.z+3);mole.rotation.order='XYZ';mole.rotation.set(0,Math.PI,0)}
-  pose(dt,0,K.phase===1,false);glider.visible=K.phase===1;harness.visible=K.phase===1;if(K.phase===1)hang(mole.position.x,mole.position.y,mole.position.z,mole.rotation.y,0,1);
+  mole.visible=true;mole.rotation.order='XYZ';let glide=K.phase===1,hang_=false;
+  if(glide){mole.position.set(K.x,K.y,K.z);let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.set(0,mole.rotation.y+da*ease(dt,6),0)}
+  else if(T0<22){const b=K.list[0].g.position;mole.position.set(b.x+3,b.y+9,b.z+3);mole.rotation.set(0,Math.PI,0)}
+  else if(T0<24){const s=ss(22,24,T0);mole.position.set(lerp(-20,0,s),lerp(64,69.4,s)+Math.sin(s*Math.PI)*4,lerp(-232,-259,s));mole.rotation.set(0,Math.atan2(20,-27),0);glide=true}
+  else if(T0<26.6){hang_=true;const w=mv?Math.sin((T0-24)*4)*.3*(1-(T0-24)/3):0;mole.position.set(Math.sin(w)*2.4,69.4,-259.2);mole.rotation.set(0,0,w)}
+  else{const s=T0-26.6;mole.position.set(s*1.5,69.4-s*s*11,-259+s*3);mole.rotation.set(-s*2,0,s*3)}
+  pose(dt,0,glide,false);if(hang_||(!K.phase&&T0>=26.6))armG.forEach(a=>{a.rotation.x=-2.9});glider.visible=glide;harness.visible=glide;if(glide)hang(mole.position.x,mole.position.y,mole.position.z,mole.rotation.y,0,1);
   cam.near=1;cam.far=3000;cam.fov=tall?74:55;
-  if(ride){cam.position.set(K.x*.95,K.y+11,K.z+18);cam.lookAt(K.x*.8,K.y-9,K.z-38)}else{const s=ss(0,14,K.t);cam.position.set(lerp(-60,0,s),lerp(75,62,s),lerp(330,215,s));cam.lookAt(0,lerp(10,-4,s),-160)}
+  if(K.phase){cam.position.set(K.x*.95,K.y+11,K.z+18);cam.lookAt(K.x*.8,K.y-9,K.z-38)}
+  else if(T0<17){const s=ss(8,17,T0);cam.position.set(lerp(-70,0,s),lerp(95,62,s),lerp(380,215,s));cam.lookAt(0,lerp(-30,-4,s),lerp(140,-160,s))}
+  else if(T0<22){const s=ss(17,22,T0);cam.position.set(lerp(-30,9,s),lerp(-62,73,s),lerp(-200,-238,s));cam.lookAt(0,lerp(-36,73,s),lerp(-330,-264,s))}
+  else{const y=T0<26.6?72:Math.max(45,72-(T0-26.6)**2*9);cam.position.set(10,73,-238);cam.lookAt(0,y,-262)}
   cam.updateProjectionMatrix()}
 function lounging(c,mv){chair.visible=true;if(!G.lounge&&G.mode!=='menu')return;mole.position.set(START.x,chair.position.y+1.25+(mv?Math.sin(c*1.6)*.04:0),START.z-.25);mole.rotation.set(-.3,0,0)}
 // ---------- the cat machine and the cactus ----------
@@ -1879,8 +1908,9 @@ const night=(()=>{const m=mesh(new T.SphereGeometry(420,24,16),new T.MeshBasicMa
 const fogWas={};
 function spaceStep(dt,ix){
   let iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m;m=1}
-  let Q=V.space;if(!Q){Q=V.space={t:0,y0:V.y,end:0,climb:null};V.air=true;V.cling=false;V.ctx=null;V.vy=Math.min(V.vy,0);V.glide=true;V.cy=Math.atan2(V.x,V.z);fogWas.n=S.fog.near;fogWas.f=S.fog.far;say('…',1)}
-  Q.t+=dt;const sn=Math.sin(V.cy),cs=Math.cos(V.cy),mx=ix*cs+iz*sn,mz=-ix*sn+iz*cs,k=ease(dt,1.6),TH=turtle.userData.H||(()=>-1e4),BR2=bowl.userData.R,px=V.x,pz=V.z,py=V.y;
+  let Q=V.space;if(!Q){Q=V.space={t:0,y0:V.y,end:0,climb:null};V.air=true;V.cling=false;V.ctx=null;V.vy=Math.min(V.vy,0);V.glide=true;fogWas.n=S.fog.near;fogWas.f=S.fog.far;say('…',1)}
+  Q.t+=dt;if(m<.1&&V.air){const q=Math.atan2(V.x,V.z)-V.cy;V.cy+=Math.atan2(Math.sin(q),Math.cos(q))*ease(dt,.8)}
+  const sn=Math.sin(V.cy),cs=Math.cos(V.cy),mx=ix*cs+iz*sn,mz=-ix*sn+iz*cs,k=ease(dt,1.6),TH=turtle.userData.H||(()=>-1e4),BR2=bowl.userData.R,px=V.x,pz=V.z,py=V.y;
   V.free=Math.max(0,V.free-dt);
   const wall=()=>{const r=Math.hypot(V.x,V.z)||1,R=BR2(V.y);if(R&&r<R+1.6&&r>R-30){V.x*=(R+1.6)/r;V.z*=(R+1.6)/r;return true}return false};
   if(Q.climb){ // scrabbling up the side of the bowl: never more than halfway
@@ -1974,8 +2004,8 @@ function qKnight(){const C=CACT;if(!C.g.children.length)return false;if(!QR.knig
   QR.knight.visible=!!Qs.knight;if(QR.skin)QR.skin.visible=!Qs.knight;if(C.hat)C.hat.position.y=Qs.knight?5.55:5.7;return true}
 function qSwordInHand(){if(!QR.sword||!QR.hand||QR.sword.userData.held)return;const h=fit(QR.sword.clone(true),3.4);h.rotation.set(.35,0,-.12);h.position.set(.36,-1.6,.35);QR.hand.add(h);QR.sword.visible=false;QR.sword.userData.held=h}
 function tootStep(dt){QR.cd=Math.max(0,(QR.cd||0)-dt);let b=QR.tb;if(!b){b=QR.tb=document.createElement('button');b.id='toot';b.hidden=true;document.body.appendChild(b);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toot()})}
-  b.hidden=!(Qs.whistle&&G.place==='valley'&&G.mode==='play'&&!G.cut);if(b.hidden)return;const t=V.space?'Blow<br>home':QR.cd>0?'Whistle<br>'+Math.ceil(QR.cd)+'s':'Toot!<br>Whistle';if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML=t;b.classList.toggle('wait',!V.space&&QR.cd>0)}}
-function toot(){if(V.space&&Qs.whistle){blowHome();return}if(!Qs.whistle||QR.cd>0||G.place!=='valley'||G.mode!=='play'||V.space||G.cut||QR.sc)return;QR.cd=30;G.lounge=false;QR.snort=performance.now();setTimeout(()=>snd.tone(70,.8,'sawtooth',.4,160),350);Object.assign(V,{y:Math.max(V.y,land3(V.x,V.z))+1,vx:0,vz:0,vy:TUNE.launch*1.12,air:true,glide:false,auto:true,cling:false,cp:.34,free:0});burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! A great big gust. Steer for a giant.',3)}
+  b.hidden=!(Qs.whistle&&G.place==='valley'&&G.mode==='play'&&!G.cut);if(b.hidden)return;const t=V.air?'Land to<br>toot':V.space?'Blow<br>home':QR.cd>0?'Whistle<br>'+Math.ceil(QR.cd)+'s':'Toot!<br>Whistle';b.classList.toggle('air',V.air);if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML=t;b.classList.toggle('wait',V.air||!V.space&&QR.cd>0)}}
+function toot(){if(V.air&&G.place==='valley'){if(Qs.whistle)say('Feet on the ground first.',1.8);return}if(V.space&&Qs.whistle){blowHome();return}if(!Qs.whistle||QR.cd>0||G.place!=='valley'||G.mode!=='play'||V.space||G.cut||QR.sc)return;QR.cd=30;G.lounge=false;QR.snort=performance.now();setTimeout(()=>snd.tone(70,.8,'sawtooth',.4,160),350);Object.assign(V,{y:Math.max(V.y,land3(V.x,V.z))+1,vx:0,vz:0,vy:TUNE.launch*1.12,air:true,glide:false,auto:true,cling:false,cp:.34,free:0});burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! A great big gust. Steer for a giant.',3)}
 function traderStep(dt){QR.tr=Math.max(0,(QR.tr||0)-dt);const d=Math.hypot(V.x-SHOP.x,V.z-SHOP.z),near=d<30&&G.place==='valley'&&!V.air&&!V.space;
   if(near&&!QR.atShop&&QR.tr<=0&&G.mode==='play'&&!(G.msgT>0)){const L=['That belonged to a king once.','Haven’t seen one of those since the castle days.','Gold’s worth a little more on the next one.','No refunds on cats.','Baby teeth. There’s a whole row coming in.'];
     if(!Qs.crowbar)L.push('I lent my crowbar to a fox.','I lent my crowbar to a fox. I’d like to revise that decision.');
