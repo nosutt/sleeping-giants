@@ -1351,7 +1351,7 @@ function pose(dt,run,fly,cling){const c=G.clock,mv=opt.motion,s=Math.sin(c*14)*c
   bulge();glints();for(const f of feet)save.boots?f.material.color.setRGB(4,2.6,.3):f.material.color.setRGB(1,1,1)}
 function draw(dt){
   size();const c=G.clock,mv=opt.motion,tall=wd<ht,P=G.place,out=P==='valley',belly=P==='belly',clm=P==='climb',menu=G.mode==='menu';
-  const inE=P==='ear'&&!!E;earG.visible=inE;valleyG.visible=out;tmG.visible=P==='tm';skyG.visible=P==='sky';mouthG.visible=P==='mouth'||P==='tm';bellyG.visible=belly||clm;climbG.visible=false;wind.value=mv?c:0;
+  const inE=P==='ear'&&!!E;earG.visible=inE;valleyG.visible=out;tmG.visible=P==='tm';skyG.visible=P==='sky';mouthG.visible=P==='mouth'||P==='tm';mouthG.scale.setScalar(P==='tm'?2:1);bellyG.visible=belly||clm;climbG.visible=false;wind.value=mv?c:0;
   S.background.setHex(out?0x3a2a50:belly||clm?0x1a0b18:0x0a0818);S.fog.color.setHex(out?0x9a6a80:belly||clm?0x1a0b18:0x0a0818);S.fog.near=out?90:40;S.fog.far=out?1100:75;if(belly&&calm()){S.background.setHex(0x12301f);S.fog.color.setHex(0x2c5a3c);S.fog.near=45;S.fog.far=120}else if(belly||clm){S.background.setHex(0x3c1244);S.fog.color.setHex(0x4a2a6a);S.fog.near=24;S.fog.far=62}if(inE){S.background.setHex(0x3a1020);S.fog.near=60;S.fog.far=110}
   glider.visible=out&&V.glide;harness.visible=(out&&V.glide)||(belly&&G.glide);upper.visible=P==='mouth'&&(G.jawY??8)<7.8;upper.position.y=(G.jawY??8)+1;if(G.rope&&G.rope.uv&&G.rope.t>.22){_a.copy(mole.position);_a.y+=HAND;_a.sub(UV).normalize();uvula.quaternion.setFromUnitVectors(_v.set(0,-1,0),_a)}else uvula.rotation.set(mv?Math.sin(c*1.5)*.08-(G.pull?.5:0):0,0,mv?Math.sin(c*1.1)*.07:0);
   bigDrill.visible=P==='mouth'&&G.doing==='drill'&&!!G.lock;
@@ -1566,11 +1566,11 @@ function tmBuild(){const teeth=[],spk=[],N=21;
     const g=new T.Group();g.position.set(p.x,H(p.x,p.z)-.4,p.z);g.rotation.y=-p.a+Math.PI/2;tmG.add(g);
     const t=mesh(lowerGeo('round',mo,false,h),m,g,0,h/2,0),gum=mesh(new T.TorusGeometry(.92,.3,8,18),flesh2,g,0,.42,0);gum.rotation.x=Math.PI/2;gum.scale.set(mo?1.05:.92,mo?1.08:.78,1);
     for(let k=0;k<2;k++){const q=puff(0xffffff,.9,true,g);q.position.set(Math.sin(k*3+i)*.7,.8+k*1.2,Math.cos(k*3+i)*.7);spk.push(q)}
-    teeth.push({g,t,h,i,x:p.x,z:p.z,inx:p.x*.8,inz:p.z>0?p.z*.8:p.z})}
+    teeth.push({g,t,h,i,x:p.x,z:p.z,inx:p.x*.86,inz:p.z>0?p.z*.86:p.z})}
   const bar=new T.Group();{const gold=new T.MeshStandardMaterial({color:0xffc83c,metalness:.8,roughness:.25,emissive:0x6a4000,emissiveIntensity:.5});mesh(new T.CylinderGeometry(.12,.12,3,10),gold,bar,0,0,0).rotation.x=Math.PI/2;mesh(new T.TorusGeometry(.35,.12,8,14,4.2),gold,bar,0,0,1.6).rotation.y=Math.PI/2}bar.visible=false;tmG.add(bar);
-  const hold=[QR.legs,QR.hand],kn=knightBody();kn.scale.setScalar(.6);tmG.add(kn);const legs=QR.legs,hand=QR.hand;[QR.legs,QR.hand]=hold;
+  const hold=[QR.legs,QR.hand],kn=knightBody();kn.scale.setScalar(.3);tmG.add(kn);const legs=QR.legs,hand=QR.hand;[QR.legs,QR.hand]=hold;
   if(QR.sword){const sw=fit(QR.sword.clone(true),3.4);sw.visible=true;sw.rotation.set(.35,0,-.12);sw.position.set(.36,-1.6,.35);hand.add(sw)}
-  const prize=mesh(new T.IcosahedronGeometry(1,1),teeth[0].t.material,tmG,0,0,0);prize.scale.set(.7,1.2,.7);prize.visible=false;
+  const prize=mesh(new T.IcosahedronGeometry(1,1),teeth[0].t.material,tmG,0,0,0);prize.scale.set(.45,.78,.45);prize.visible=false;
   TM={teeth,spk,bar,kn,legs,prize,x:0,z:2,near:null,sel:teeth[0],held:0,said:0,go:false,lift:0,pop:0,cool:0,sink:0,warn:0,t:0,py:2}}
 const hasKnight=()=>!!(Qs.knight&&Qs.sword);
 function enterTm(){if(!TM)tmBuild();const n=moleName(save.deaths);G.place='tm';V.ctx=null;Object.assign(TM,{x:0,z:3.5,go:false,pop:0,lift:0,sink:0,warn:0,near:null,py:H(0,3.5)});G.ang=Math.PI;G.hold=false;first=true;look.set(0,0,-2);snd.tone(120,.8,'sine',.4,60);
@@ -1592,33 +1592,33 @@ function tmPress(){if(TM.sink)return;
 function tmStep(dt){const D=TM;D.t+=dt;
   if(D.sink){D.sink+=dt;V.vx=V.vz=0;if(D.sink>1.3)leaveTm(true);return}
   let ix=inp.x,iz=inp.z,m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m;m=1}
-  V.vx=V.vz=0;const oz=D.z;D.x+=ix*TUNE.speed*dt;D.z+=iz*TUNE.speed*dt;if(m>.1)G.ang=Math.atan2(ix,iz);
-  if(D.z>0){const e=Math.hypot(D.x/(JX*.8),D.z/(JZ*.8));if(e>1){D.x/=e;D.z/=e}}else D.x=clamp(D.x,-7.2,7.2);
+  V.vx=V.vz=0;const oz=D.z;D.x+=ix*TUNE.speed*.7*dt;D.z+=iz*TUNE.speed*.7*dt;if(m>.1)G.ang=Math.atan2(ix,iz);
+  if(D.z>0){const e=Math.hypot(D.x/(JX*.86),D.z/(JZ*.86));if(e>1){D.x/=e;D.z/=e}}else D.x=clamp(D.x,-7.2,7.2);
   if(D.z<-5&&Math.abs(D.x)>3.6){if(oz>=-5)D.z=-5;else D.x=3.6*Math.sign(D.x)}
   if(D.z<-4.6&&!D.warn){D.warn=1;say('His throat. Keep walking to go down it.',2.5)}else if(D.z>-3)D.warn=0;
   if(D.z<-7.4){D.sink=.001;say('Down the hatch…',1.5);snd.tone(500,1.1,'sine',.5,60);return}
   D.near=null;let bd=2.6;for(const t of D.teeth){if(save.dia===t.i+1)continue;const d=Math.hypot(D.x-t.inx,D.z-t.inz);if(d<bd){bd=d;D.near=t}}
   const t=D.near,a=t&&tmAct();
   if(t&&G.hold&&(a==='Drill'||a==='Pull')){const k=a.toLowerCase();G.ang=Math.atan2(t.x-D.x,t.z-D.z);D.held+=dt;G.shake=Math.max(G.shake,.08);
-    if((D.cool-=dt)<=0){D.cool=k==='drill'?.14:.5;burst(t.x*.92,H(t.x,t.z)+1.4,t.z*.92,0xcff4ff,k==='drill'?5:3);snd.tone(k==='drill'?700+Math.random()*300:180,.12,k==='drill'?'sawtooth':'square',.12,k==='drill'?900:120)}
+    if((D.cool-=dt)<=0){D.cool=k==='drill'?.14:.5;burst(t.x*1.84,H(t.x,t.z)*2+2.8,t.z*1.84,0xcff4ff,k==='drill'?5:3);snd.tone(k==='drill'?700+Math.random()*300:180,.12,k==='drill'?'sawtooth':'square',.12,k==='drill'?900:120)}
     if(D.held>1.3&&D.t-D.said>4){D.said=D.t;D.held=0;const L=POOL[k];say(L[poolN[k]++%L.length],3)}}
   else D.held=0;
   const q=D.sel,base=q.h/2;
   if(D.lift){D.lift+=dt;q.t.position.y=base+Math.sin(Math.min(1,(D.lift-1)/1.4)*Math.PI)*.7;if(D.lift>2.4){D.lift=0;q.t.position.y=base;D.bar.visible=false}}
   if(D.pop){D.pop+=dt;const p=D.prize,top=H(q.x,q.z)+1.6;
     if(D.pop<1.3){q.t.position.y=base+D.pop*.7;q.t.rotation.z=Math.sin(D.pop*40)*.09;G.shake=.1}
-    else{if(!save.dia){save.dia=q.i+1;store();snd.win();burst(q.x,top,q.z,0xcff4ff,40);say('A DIAMOND TOOTH!',2)}
-      q.t.visible=false;D.bar.visible=false;const u=ss(1.3,2.4,D.pop);p.visible=D.pop<4.5;p.position.set(lerp(q.x,D.x,u),lerp(top,D.py+4.4,u)+Math.sin(u*Math.PI)*2.5,lerp(q.z,D.z,u));p.rotation.y+=dt*3;
+    else{if(!save.dia){save.dia=q.i+1;store();snd.win();burst(q.x*2,top*2,q.z*2,0xcff4ff,40);say('A DIAMOND TOOTH!',2)}
+      q.t.visible=false;D.bar.visible=false;const u=ss(1.3,2.4,D.pop);p.visible=D.pop<4.5;p.position.set(lerp(q.x,D.x,u),lerp(top,D.py+2.4,u)+Math.sin(u*Math.PI)*1.4,lerp(q.z,D.z,u));p.rotation.y+=dt*3;
       if(D.pop>4.5){D.pop=0;D.go=true;say('Sir Cactus — Let’s go home.',4);snd.win()}}}}
 function tmDraw(dt,c,mv,tall,sh){const D=TM;let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.order='XYZ';mole.rotation.set(0,mole.rotation.y+da*ease(dt,14),0);
-  D.py=lerp(D.py,H(D.x,D.z),ease(dt,15));mole.position.set(D.x,D.py,D.z);pose(dt,Math.hypot(inp.x,inp.z)*6,false,false);glider.visible=false;
+  D.py=lerp(D.py,H(D.x,D.z),ease(dt,15));mole.position.set(D.x*2,D.py*2,D.z*2);pose(dt,Math.hypot(inp.x,inp.z)*6,false,false);glider.visible=false;
   if(D.sink){const k=D.sink;mole.position.y-=k*k*5;mole.position.z-=k*2;mole.rotation.y+=k*9;mole.rotation.x=k*1.6}
   level.visible=false;upper.visible=false;water.visible=false;rope.visible=noose.visible=false;gusts.m.material.opacity=0;breath.forEach(m=>m.material.opacity=0);floorM.scale.y=1;vault.scale.set(1,1,1);
   flames.forEach(([f,q],i)=>{const k=mv?1+Math.sin(c*13+i*2)*.14:1;f.scale.y=1.8*k;q.scale.setScalar(3.4*k)});
-  D.spk.forEach((p,i)=>p.scale.setScalar(Math.max(0,Math.sin((mv?c:1)*3+i*2.7))**8*1.5));D.teeth.forEach(t=>t.t.material.emissiveIntensity=.45+.25*Math.sin((mv?c:0)*2+t.i));
-  D.kn.visible=hasKnight();if(D.kn.visible){const q=D.sel,w=D.pop>0&&D.pop<1.3,bx=w?q.inx*.86:D.x+(D.x>3?-2.2:2.2),bz=w?q.inz*.86+.6:D.z+.8;D.kn.position.x=lerp(D.kn.position.x,bx,ease(dt,6));D.kn.position.z=lerp(D.kn.position.z,bz,ease(dt,6));D.kn.position.y=H(D.kn.position.x,D.kn.position.z);D.kn.rotation.y=w?Math.atan2(q.x-bx,q.z-bz):G.ang;D.legs.forEach((l,i)=>l.rotation.x=mv&&Math.hypot(inp.x,inp.z)>.1?Math.sin(c*11+i*Math.PI)*.7:0)}
-  cam.near=.3;cam.far=1100;cam.fov=tall?58:46;const fx=D.x*(tall?.72:.35),fz=D.z*(tall?.42:.3)-(tall?2.2:2.6);look.x=lerp(look.x,fx,ease(dt,4));look.z=lerp(look.z,fz,ease(dt,4));
-  cam.position.set(look.x+rnd(-sh,sh),(tall?14.8:12.4)+rnd(-sh,sh),look.z+18);cam.updateProjectionMatrix();cam.lookAt(look.x*.96,1.5,look.z-.6);
+  D.spk.forEach((p,i)=>p.scale.setScalar(Math.max(0,Math.sin((mv?c:1)*3+i*2.7))**8*1.5));D.teeth.forEach(t=>{const m=t.t.material;m.emissiveIntensity=.45+.25*Math.sin((mv?c:0)*2+t.i);const hide=t!==D.sel&&t.z>D.z+.6&&t.z<D.z+4.5&&Math.abs(t.x-D.x)<4;m.transparent=true;m.opacity=lerp(m.opacity,hide?.22:1,ease(dt,8));m.depthWrite=m.opacity>.9});
+  D.kn.visible=hasKnight();if(D.kn.visible){const q=D.sel,w=D.pop>0&&D.pop<1.3,bx=w?q.inx*.94:D.x+(D.x>3?-1.2:1.2),bz=w?q.inz*.94+.3:D.z+.4;D.kn.position.x=lerp(D.kn.position.x,bx,ease(dt,6));D.kn.position.z=lerp(D.kn.position.z,bz,ease(dt,6));D.kn.position.y=H(D.kn.position.x,D.kn.position.z);D.kn.rotation.y=w?Math.atan2(q.x-bx,q.z-bz):G.ang;D.legs.forEach((l,i)=>l.rotation.x=mv&&Math.hypot(inp.x,inp.z)>.1?Math.sin(c*11+i*Math.PI)*.7:0)}
+  cam.near=.3;cam.far=1100;cam.fov=tall?58:46;const fx=D.x*2*(tall?.85:.5),fz=D.z*2*(tall?.7:.45)-(tall?2.5:3);look.x=lerp(look.x,fx,ease(dt,4));look.z=lerp(look.z,fz,ease(dt,4));
+  cam.position.set(look.x*.45+rnd(-sh,sh),(tall?31:25)+rnd(-sh,sh),look.z+21);cam.updateProjectionMatrix();cam.lookAt(look.x*.98,2,look.z-1);
   let lv=QR.lv;if(!lv){lv=QR.lv=document.createElement('button');lv.textContent='Leave';lv.style.cssText='position:fixed;right:18px;bottom:190px;z-index:4;width:82px;height:82px;border-radius:50%;border:0;background:#ff8a9a;color:#3a1020;font:800 15px system-ui;box-shadow:0 6px 0 #c2506a';document.body.appendChild(lv);lv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.place==='tm'&&G.mode==='play'&&!TM.sink&&!TM.pop)leaveTm(false)})}
   lv.hidden=G.mode!=='play'||!!D.go||D.pop>0}
 // ---------- out among the stars with a friend ----------
@@ -1629,7 +1629,7 @@ function spaceFriends(dt){const Q=V.space;if(!Q){tripN=null;return}
   if(on&&!Q.greet){Q.greet=1;qSay('Turtle — Hello.');if(!save.tl){qSay('Turtle — Six hundred years. Should’ve turned left.')}else qSay(['Turtle — I seem to be lost.','Turtle — Is my beacon out?','Turtle — How are they going to find me?','Turtle — Tall. Shiny. Apparently edible.'][(save.tl-1)%4]);save.tl=(save.tl||0)+1;store()}
   Q.noTm=Math.max(0,(Q.noTm||0)-dt);
   V.ctx=on&&V.x>900&&Math.abs(V.z)<260&&!Q.noTm?'tm':null;
-  if(V.air&&!Q.noTm&&G.mode==='play'&&Math.hypot(V.x-TMX,(V.y-TMY)*.7,V.z)<170){enterTm();return}
+  if(V.air&&!Q.noTm&&G.mode==='play'&&V.x>830&&V.x<1420&&V.y<-490&&V.y>-720&&Math.abs(V.z)<230){enterTm();return}
   if(Qs.sword&&CACT.g){const tx=V.x-Math.cos(V.cy)*4,tz=V.z+Math.sin(V.cy)*4,th=TH(tx,tz),ty=on?(th>-9000&&Math.abs(th-V.y)<6?th:V.y):V.y-1.5;CACT.x=tx;CACT.z=tz;CACT.g.position.lerp(_a.set(tx,ty,tz),CACT.g.position.distanceTo(_a)>30?1:ease(dt,7));CACT.g.rotation.y=G.ang;qKnight()}}
 function blowHome(){if(G.place!=='valley'||G.mode!=='play')return;endSpace();Object.assign(V,{x:70,z:70,vx:-12,vz:-12,vy:0,air:true,glide:true,cling:false,auto:false,ctx:null});V.y=land3(70,70)+110;G.ang=Math.atan2(-1,-1);V.cy=Math.atan2(70,70);first=true;CACT.x=60;CACT.z=75;burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! Glide home.',3)}
 // ---------- the beacon on the chair ----------
