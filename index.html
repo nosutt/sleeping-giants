@@ -323,6 +323,7 @@ const zTex=(()=>{const c=document.createElement('canvas');c.width=c.height=96;co
 for(const g of GIANTS)for(let i=0;i<3;i++){const s=new T.Sprite(new T.SpriteMaterial({map:zTex,transparent:true,depthWrite:false,fog:false}));g.g.add(s);g.zs.push(s)}
 const toLocal=(g,x,y,z)=>{const dx=(x-g.x)/g.s,dz=(z-g.z)/g.s,c=Math.cos(g.r),s=Math.sin(g.r);return[dx*c-dz*s,(y-g.y+.6)/g.s,dx*s+dz*c]};
 const toWorld=(g,x,y,z)=>{const c=Math.cos(g.r),s=Math.sin(g.r);return[g.x+(x*c+z*s)*g.s,g.y-.6+y*g.s,g.z+(-x*s+z*c)*g.s]};
+const snort=()=>{const t=(performance.now()-(QR.snort||-1e9))/1600;return t<1?Math.sin(t*Math.PI):0};
 const hoardH=()=>save.hoard?Math.min(30,.9+save.hoard/800):0,hoardR=h=>4.3+Math.min(h*1.4,8+h*.4);
 function pileY(x,z){const h=hoardH();if(!h)return 0;const d=Math.hypot(x-START.x,z-START.z),R=hoardR(h);if(d<4.3)return h;const p=d<R?h*(R-d)/(R-4.3):(R-d)*3;return p>-30?p:0}
 function furn(x,z){const u=x-START.x,w=z-START.z;if(Math.abs(u)<1.95&&w>-2.5&&w<3)return w<-1.3?3.5:1.25;if(Math.hypot(u-2.9,w-.6)<.95)return 1.78;return 0}
@@ -468,6 +469,8 @@ function buddyStep(dt){
     else if(Math.hypot(P.x,P.z)>RIM&&P.y<-60){P.set(V.x,V.y,V.z);BB.where='valley';buddy.rotation.z=0}
     return}
   buddy.rotation.x=buddy.rotation.z=0;
+  if(!inMouth&&(G.lounge||G.mode==='menu'||(!V.air&&Math.hypot(V.x-START.x,V.z-START.z)<3.5))){if(buddy.parent!==valleyG)valleyG.add(buddy);const bx=START.x-2.1,bz=START.z+2.5,base=land3(START.x,START.z);let by=land3(bx,bz);if(by<base-1.2)by=base;
+    buddy.position.set(bx,by,bz);buddy.rotation.y=Math.atan2(cam.position.x-bx,cam.position.z-bz);hop.position.y=mv?Math.abs(Math.sin(c*2.2))*.12:0;BB.where='valley';BB.v=0;BB.still=0;return}
   if(inMouth){if(buddy.parent!==S){S.add(buddy);buddy.position.set(G.x+1.4,H(G.x+1.4,G.z),G.z);helpT=5;helpJ=null}
     if(helpJ&&(helpJ.done||G.cur===helpJ||!G.jobs.includes(helpJ)))helpJ=null;
     if(!helpJ)helpJ=G.jobs.filter(j=>!j.done&&j!==G.cur&&(j.k==='drill'||j.k==='floss')).sort((p,q)=>Math.hypot(q.x-G.x,q.z-G.z)-Math.hypot(p.x-G.x,p.z-G.z))[0]||null;
@@ -572,6 +575,19 @@ for(const s of[-1,1]){const l=new T.PointLight(0xff9a4a,16,11,1.5);l.position.se
 function fangGeo(h,bend){const P=[[0,0],[.8,0],[.86,h*.12],[.72,h*.36],[.5,h*.62],[.27,h*.84],[.11,h*.96],[0,h]].map(([r,y])=>new T.Vector2(r,y)),g=new T.LatheGeometry(P,20),p=g.attributes.position,c=[];
   for(let i=0;i<p.count;i++){const t=p.getY(i)/h,q=mix(0xc79a6a,0xfff4e0,ss(.04,.5,t));c.push(q.r,q.g,q.b);p.setXYZ(i,p.getX(i),p.getY(i)-h/2,p.getZ(i)+bend*t*t)}
   g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
+function roundGeo(w,h,d){const P=[[0,0],[.8,0],[.92,.12],[1,.4],[.98,.6],[.86,.78],[.62,.92],[.32,.99],[0,1]].map(([r,y])=>new T.Vector2(r,y*h)),g=new T.LatheGeometry(P,24),p=g.attributes.position,c=[];
+  for(let i=0;i<p.count;i++){const t=p.getY(i)/h,q=mix(0xc79a6a,0xfff4e0,ss(.05,.55,t));c.push(q.r,q.g,q.b);p.setXYZ(i,p.getX(i)*w/2,p.getY(i)-h/2,p.getZ(i)*d/2)}
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
+function coneGeo(w,h,d,bend,blunt){const P=(blunt?[[0,0],[.92,0],[1,.15],[.9,.45],[.74,.74],[.58,.92],[.4,1],[0,1]]:[[0,0],[.82,0],[.86,.14],[.68,.42],[.45,.68],[.24,.88],[.09,.97],[0,1]]).map(([r,y])=>new T.Vector2(r,y*h)),g=new T.LatheGeometry(P,22),p=g.attributes.position,c=[];
+  for(let i=0;i<p.count;i++){const t=p.getY(i)/h,q=mix(0xc79a6a,0xfff4e0,ss(.04,.5,t));c.push(q.r,q.g,q.b);p.setXYZ(i,p.getX(i)*w/2,p.getY(i)-h/2,p.getZ(i)*d/2+bend*t*t)}
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
+// 0 fox: sharp as before; 3 axolotl: curved cones; the rest: round
+const toothStyle=()=>G.gi===0?'fox':G.gi===3?'cone':'round';
+function lowerGeo(st,mo,fang,h){return st==='fox'?(fang?fangGeo(h,-.55):toothGeo(mo?1.98:1.72,h,mo?2.05:1.35,mo)):st==='cone'?coneGeo(mo?1.95:1.6,h,mo?1.95:1.45,mo?-.25:-.7,mo):roundGeo(mo?2.05:1.75,h,mo?2.05:1.55)}
+function buildUpper(){const st=toothStyle();if(upper.userData.st===st)return;upper.userData.st=st;upper.traverse(o=>{if(o.userData.tooth)o.geometry.dispose()});upper.clear();
+  for(let i=0;i<21;i++){const p=jaw((i+.5)/21),mo=Math.abs(i-10)>=5,fang=st==='fox'&&Math.abs(i-10)===3;
+    const geo=st==='fox'?(fang?fangGeo(4,.55):toothGeo(mo?1.9:1.65,2.6,mo?2:1.35,mo)):st==='cone'?coneGeo(mo?1.7:1.45,2.9,mo?1.6:1.35,.8,false):roundGeo(mo?1.95:1.7,2.5,mo?1.95:1.5);
+    const m=mesh(geo,toothM,upper,p.x,fang?-.7:0,p.z);m.userData.tooth=1;m.rotation.set(Math.PI,p.a-Math.PI/2,0);ball(1.05,flesh2,upper,p.x,1.35,p.z).scale.set(1,.6,1)}}
 function toothGeo(w,h,d,molar){const g=new T.SphereGeometry(1,28,22),p=g.attributes.position,c=[];
   for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const n=Math.pow(Math.abs(x)**4+Math.abs(y)**4+Math.abs(z)**4,-.25);x*=n;y*=n;z*=n;const t=y*.5+.5,k=lerp(.8,1.02,ss(0,.55,t))*lerp(1,molar?.94:.9,ss(.7,1,t));let Y=y*h/2;
     if(y>.4){const q=ss(.4,.95,y);if(molar)Y+=q*h*(.075*Math.cos(x*Math.PI*1.15)*-1*Math.cos(z*Math.PI*1.15)*-1-.13*Math.exp(-(x*x+z*z)*4.5));else Y-=q*h*.05*x*x}
@@ -706,11 +722,11 @@ const hard=()=>giant().hard?1:0;
 
 function spot(g){const b=ball(.6,mat(0xc23a5c,{roughness:.5}),g,0,0,0);b.scale.y=.42;for(let i=0;i<5;i++)ball(.12,0x8a2a48,g,Math.cos(i*1.26)*.5,.12,Math.sin(i*1.26)*.5);const e=mesh(new T.OctahedronGeometry(.17),sparkM,g,0,.8,0);e.name='spark';e.scale.y=1.5;e.castShadow=false}
 function build(){
-  const gi=giant(),N=21;mouthG.remove(level);level.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});level=new T.Group();mouthG.add(level);G.jobs=[];G.teeth=[];
+  const gi=giant(),N=21;mouthG.remove(level);buildUpper();level.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});level=new T.Group();mouthG.add(level);G.jobs=[];G.teeth=[];
   const tint=new T.Color(0xffffff).lerp(new T.Color(gi.skin),.16);flesh.color.copy(tint);fleshIn.color.copy(tint);
-  for(let i=0;i<N;i++){if(i===10)continue;const p=jaw((i+.5)/N),k=Math.abs(i-10),mo=k>=5,fang=k===3,h=fang?3.3:(mo?1.75:2.15)+.12*Math.sin(i*5);
+  for(let i=0;i<N;i++){if(i===10)continue;const p=jaw((i+.5)/N),k=Math.abs(i-10),mo=k>=5,fang=k===3&&toothStyle()==='fox',h=fang?3.3:(mo?1.75:2.15)+.12*Math.sin(i*5);
     const g=new T.Group();g.position.set(p.x,H(p.x,p.z)-.4,p.z);g.rotation.y=-p.a+Math.PI/2+rnd(-.06,.06);g.rotation.z=rnd(-.05,.05);level.add(g);
-    const m=mesh(fang?fangGeo(h,-.55):toothGeo(mo?1.98:1.72,h,mo?2.05:1.35,mo),toothM,g,0,h/2,0),gum=mesh(new T.TorusGeometry(.92,.3,8,18),flesh2,g,0,.42,0);gum.rotation.x=Math.PI/2;gum.scale.set(mo?1.05:.92,mo?1.08:.78,1);
+    const m=mesh(lowerGeo(toothStyle(),mo,fang,h),toothM,g,0,h/2,0),gum=mesh(new T.TorusGeometry(.92,.3,8,18),flesh2,g,0,.42,0);gum.rotation.x=Math.PI/2;gum.scale.set(mo?1.05:.92,mo?1.08:.78,1);
     G.teeth.push({g,m,h,i,mo,side:k>=4,x:p.x,z:p.z,inx:p.x*.8,inz:p.z>0?p.z*.8:p.z})}
   const pool=shuffle(G.teeth.filter(t=>Math.abs(t.i-10)>=4)),used=new Set(),take=f=>{const t=pool.find(t=>!used.has(t.i)&&f(t))||pool.find(t=>!used.has(t.i));used.add(t.i);return t};
   const holeM=new T.MeshStandardMaterial({color:0x2a1422,roughness:.25});
@@ -1134,7 +1150,6 @@ function drawBelly(dt,c,mv,tall,sh){
 
 // ---------- sleep problems: rolling over and grinding teeth ----------
 const upper=new T.Group();mouthG.add(upper);upper.visible=false;
-{for(let i=0;i<21;i++){const p=jaw((i+.5)/21),mo=Math.abs(i-10)>=5,fang=Math.abs(i-10)===3,m=mesh(fang?fangGeo(4,.55):toothGeo(mo?1.9:1.65,2.6,mo?2:1.35,mo),toothM,upper,p.x,fang?-.7:0,p.z);m.rotation.set(Math.PI,p.a-Math.PI/2,0);ball(1.05,flesh2,upper,p.x,1.35,p.z).scale.set(1,.6,1)}}
 function upsets(dt,anchored){
   G.tilt=0;
   if(woe('roll')&&!G.wake&&!G.roll&&G.place==='mouth'){G.rollT??=woe('chew')?rnd(17,19):rnd(8,10);G.rollT-=dt;
@@ -1366,7 +1381,7 @@ function drawValley(dt,c,mv,tall,menu,sh){orbit();for(const w of WOODS)w.m.visib
   for(let i=0;i<flies.o.length;i++){const o=flies.o[i],w=68;let x=o[0]+Math.floor((V.x-o[0])/w+.5)*w+Math.sin(c*.6+o[3])*2,z=o[2]+Math.floor((V.z-o[2])/w+.5)*w+Math.cos(c*.5+o[3]*2)*2;flies.p[i*3]=x;flies.p[i*3+1]=terr(x,z)+o[1]+Math.sin(c+o[3])*.5;flies.p[i*3+2]=z}flies.m.geometry.attributes.position.needsUpdate=true;
   GIANTS.forEach((g,gi)=>{const near=Math.hypot(g.x-V.x,g.z-V.z)<190,ph=c*1.35+gi*1.3,b=mv?Math.sin(ph):0;if(!near)return;g.back.scale.y=1+b*.018;g.head.position.y=b*.08;const dn=save.done.includes(gi);g.mouthGlow.material.opacity=dn?.05:.22+.1*b;
     g.puffs.forEach((p,i)=>{const f=((mv?c*.13:.2)+i/6)%1;p.position.set((i%2?1:-1)*(1.4+f*4)+Math.sin(f*7+i)*1.4,g.a.my+3+f*g.a.top,g.a.front+1+f*6);p.scale.setScalar(2+f*8);p.material.opacity=.2*Math.sin(f*Math.PI)});
-    g.zs.forEach((z,i)=>{const f=((mv?c*.12:.2)+i/3)%1;z.position.set(8+f*7+Math.sin(f*6)*1.6,g.a.top+3+f*15,-4);z.scale.setScalar(2+f*4.4);z.material.opacity=Math.sin(f*Math.PI)*.9})})
+    g.zs.forEach((z,i)=>{const f=((mv?c*.12:.2)+i/3)%1;z.position.set(8+f*7+Math.sin(f*6)*1.6,g.a.top+3+f*15,-4);z.scale.setScalar((2+f*4.4)*(1+1.8*snort()));z.material.opacity=Math.sin(f*Math.PI)*.9})})
 }
 function drawInside(dt,c,mv,tall,belly,clm,br,sh){
   let y=ground(G.x,G.z);const run=Math.hypot(G.vx,G.vz);mole.rotation.x=mole.rotation.z=0;let da=G.ang-mole.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));mole.rotation.y+=da*ease(dt,14);pose(dt,run,false,clm);
@@ -1787,7 +1802,7 @@ function qKnight(){const C=CACT;if(!C.g.children.length)return false;if(!QR.knig
 function qSwordInHand(){if(!QR.sword||!QR.hand||QR.sword.userData.held)return;const h=fit(QR.sword.clone(true),3.4);h.rotation.set(.35,0,-.12);h.position.set(.36,-1.6,.35);QR.hand.add(h);QR.sword.visible=false;QR.sword.userData.held=h}
 function tootStep(dt){QR.cd=Math.max(0,(QR.cd||0)-dt);let b=QR.tb;if(!b){b=QR.tb=document.createElement('button');b.id='toot';b.hidden=true;document.body.appendChild(b);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toot()})}
   b.hidden=!(Qs.whistle&&G.place==='valley'&&G.mode==='play'&&!V.space&&!G.cut);if(b.hidden)return;const t=QR.cd>0?'Whistle<br>'+Math.ceil(QR.cd)+'s':'Toot!<br>Whistle';if(b.dataset.t!==t){b.dataset.t=t;b.innerHTML=t;b.classList.toggle('wait',QR.cd>0)}}
-function toot(){if(!Qs.whistle||QR.cd>0||G.place!=='valley'||G.mode!=='play'||V.space||G.cut||QR.sc)return;QR.cd=30;G.lounge=false;Object.assign(V,{y:Math.max(V.y,land3(V.x,V.z))+1,vx:0,vz:0,vy:TUNE.launch*1.12,air:true,glide:false,auto:true,cling:false,cp:.34,free:0});burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! A great big gust. Steer for a giant.',3)}
+function toot(){if(!Qs.whistle||QR.cd>0||G.place!=='valley'||G.mode!=='play'||V.space||G.cut||QR.sc)return;QR.cd=30;G.lounge=false;QR.snort=performance.now();setTimeout(()=>snd.tone(70,.8,'sawtooth',.4,160),350);Object.assign(V,{y:Math.max(V.y,land3(V.x,V.z))+1,vx:0,vz:0,vy:TUNE.launch*1.12,air:true,glide:false,auto:true,cling:false,cp:.34,free:0});burst(V.x,V.y,V.z,0xbfe9ff,30);snd.tone(900,.35,'sine',.4,1500);snd.tone(120,.9,'triangle',.4,1100);say('TOOOT! A great big gust. Steer for a giant.',3)}
 function qStep(dt){tootStep(dt);
   if(!QR)return;QR.t+=dt;{const IC={"pie": "<path d=\"M3 17L21 6v11z\" fill=\"#8fdc5a\"/><path d=\"M3 17h18v3H3z\" fill=\"#d9a45a\"/><path d=\"M21 6c-4-2-9 0-10 5 3-1 7-3 10-5z\" fill=\"#b9f08a\"/>", "tea": "<path d=\"M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z\" fill=\"#e8b98a\"/><path d=\"M17 11h2a3 3 0 0 1 0 6h-2\" fill=\"none\" stroke=\"#e8b98a\" stroke-width=\"2\"/><path d=\"M8 6q2-2 0-4M13 6q2-2 0-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.5\"/>", "cork": "<path d=\"M7 4h10M12 4v5l-3 2 6 2-6 2 6 2-3 2v3\" fill=\"none\" stroke=\"#ffd052\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "scroll": "<rect x=\"6\" y=\"5\" width=\"12\" height=\"14\" fill=\"#f6e2b0\"/><rect x=\"4\" y=\"3\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#c89a5a\"/><rect x=\"4\" y=\"17\" width=\"16\" height=\"4\" rx=\"2\" fill=\"#c89a5a\"/><path d=\"M9 10h6M9 13h6\" stroke=\"#7a4a20\" stroke-width=\"1.4\"/>", "armor": "<path d=\"M5 5l7-2 7 2v7q-1 6-7 9-6-3-7-9z\" fill=\"#c8d0e4\" stroke=\"#ffc84a\" stroke-width=\"2\"/>", "bar": "<path d=\"M5 20L17 7q2-3 4-1\" fill=\"none\" stroke=\"#ffc83c\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M5 20l-2 1\" stroke=\"#ffc83c\" stroke-width=\"3.2\"/>", "whistle": "<circle cx=\"9\" cy=\"14\" r=\"6\" fill=\"#ff9ab8\"/><path d=\"M9 8h12v5h-7z\" fill=\"#ff9ab8\"/><circle cx=\"9\" cy=\"14\" r=\"2.2\" fill=\"#3a2030\"/>"},h=[save.pie&&'pie',save.tea&&'tea',save.cork&&!save.freed&&'cork',Qs.scroll&&'scroll',Qs.armor&&!Qs.knight&&'armor',Qs.crowbar&&'bar',Qs.whistle&&'whistle'].filter(Boolean),k=h.join();const e=$('items');if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=h.map(n=>`<svg viewBox="0 0 24 24" aria-label="${n}">${IC[n]}</svg>`).join('')}}{const b=$('satchel'),L=[Qs.scroll&&'Jar Spell',Qs.armor&&!Qs.knight&&'Knight’s armor',Qs.crowbar&&'Golden Crowbar',Qs.whistle&&'Snore Whistle'].filter(Boolean);b.hidden=!L.length;const t='Satchel: '+L.join(' · ');if(b.textContent!==t)b.textContent=t}const mv=opt.motion,c=G.clock,valley=G.place==='valley'&&!V.space;
   if(G.mode==='play'&&G.loot?.length&&(G.place==='belly'||G.place==='mouth')){const m=cleared(G.gi),s=G.loot.every(j=>j.done),k=G.gi+':'+G.place+m+s;if(QR.half!==k){QR.half=k;if(G.place==='belly'&&s&&!m){const l=save.left[G.gi];say('Stomach clean! '+(l.pull+l.drill+l.floss)+' jobs still waiting up in the mouth for your prize.',5)}else if(G.place==='belly'&&m&&!s)qSay('Mouth is done! Clear every pimple and chest down here for your prize.')}}
@@ -1816,6 +1831,7 @@ function qStep(dt){tootStep(dt);
   const place=G.place,dead=G.mode==='dead';p.visible=!dead&&(place==='valley'||place==='mouth'||place==='belly');if(!p.visible){QR.where='';return}
   const hop=mv?Math.abs(Math.sin(c*5.2))*.35:0;
   if(place==='valley'){if(p.parent!==S)S.add(p);
+    if(G.lounge||G.mode==='menu'||(!V.air&&Math.hypot(V.x-START.x,V.z-START.z)<3.5)){const x=START.x-2.2,z=START.z-2.5,base=land3(START.x,START.z);let y=land3(x,z);if(y<base-1.2)y=base;p.position.set(x,y-.08,z);p.rotation.y=Math.atan2(cam.position.x-x,cam.position.z-z);QR.where='valley';return}
     const tx=V.x-Math.cos(G.ang)*4.2-Math.sin(G.ang)*1.5,tz=V.z+Math.sin(G.ang)*4.2-Math.cos(G.ang)*1.5,d=Math.hypot(tx-p.position.x,tz-p.position.z),flying=V.air||V.space;
     if(flying){_qa.set(tx,V.y+.4,tz);if(p.position.distanceTo(_qa)>40)p.position.copy(_qa);else p.position.lerp(_qa,ease(dt,4))}
     else{if(d>60){p.position.x=tx;p.position.z=tz}else if(d>2.5){const k=Math.min(1,clamp(d*1.6,3,22)*dt/d);p.position.x+=(tx-p.position.x)*k;p.position.z+=(tz-p.position.z)*k}
