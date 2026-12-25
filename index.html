@@ -1056,13 +1056,23 @@ const nearTooth=()=>G.teeth.some(t=>!t.gone&&Math.hypot(t.inx-G.x,t.inz-G.z)<1.9
 const ground=(x,z)=>G.place==='belly'?B(x,z):H(x,z),acidTime=()=>TUNE.acidEats*(1+TUNE.bootsHelp*save.boots);
 function gain(v,x,y,z){G.bag.push(v);const k=gemKinds[v];burst(x,y,z,k.c);say('+ '+k.n,1.4);snd.tone(880,.25,'triangle',.4,1500);const m=new T.Mesh(k.g,k.m);m.position.set(x,y,z);S.add(m);bits.push({m,vx:0,vy:6,vz:0,t:.8,t0:1,spin:1})}
 const tumbles=[];
+const ROYAL=[[["The King's Spare Crown", "For when the good one was at the cleaners."], ["Royal Tax Purse", "Surprisingly full."], ["Golden Doorknob", "The door got away."], ["The Treasurer's Abacus", "Three beads short."], ["A Golden Mousetrap", "No cheese. No mouse."]], [["The Queen's Tiny Spoon", "For enormous puddings."], ["Royal Picnic Blanket", "One square mile of gingham."], ["Solid Gold Garden Gnome", "Still fishing."], ["The King's Back Scratcher", "Required two servants."], ["The Royal Bath Duck", "Squeaks in six languages."]], [["The King's Book of Humility", "Volume fourteen."], ["A Golden Bookmark", "Page one."], ["Giant Care, Chapter One", "Never feed them gold."], ["The Royal Bell", "A little flat."], ["A Map of the Kingdom", "You are somewhere in it."]], [["The King's Left Slipper", "The right one is at sea."], ["The Royal Plunger", "A national treasure."], ["The Queen's Emergency Crown", "Break glass in an emergency."], ["A Statue of Sir Cactus", "Considerably taller than the original."], ["A Golden False Tooth", "Inside a golden real tooth."]], [["The King's Golden Underpants", "For formal occasions."], ["A Golden Napkin Ring", "Still around the napkin."], ["The King's Trophy", "First by royal decree."], ["The Last Slice of Wedding Cake", "Still technically edible."], ["The King's Last Will", "Mostly screaming."]]],splash=[],splashG=new T.CylinderGeometry(.22,.22,.07,14),splashM=new T.MeshStandardMaterial({color:0xffd052,metalness:.7,roughness:.25,emissive:0x8a5a00,emissiveIntensity:.6});
+let royalT=null,royalN=0;
+function royal(x,y,z){for(let i=0;i<14;i++){const m=new T.Mesh(splashG,splashM);m.position.set(x,y,z);S.add(m);splash.push({m,vx:rnd(-3.5,3.5),vy:rnd(5,9),vz:rnd(-3.5,3.5),t:-i*.02,y0:mole.position.y})}
+  const n=ROYAL[G.gi][(save.round+royalN++)%5];
+  const e=QR.royalE??=(()=>{const q=document.createElement('div');q.style.cssText='position:fixed;left:12px;right:12px;top:24%;text-align:center;pointer-events:none;z-index:3;color:#ffd052;font:800 20px system-ui;text-shadow:0 2px 8px #000,0 0 3px #000';document.body.appendChild(q);return q})();
+  e.innerHTML=n[0]+'<div style="font-size:13px;font-weight:600;color:#fff3dc">'+n[1]+'</div>';e.hidden=false;clearTimeout(royalT);royalT=setTimeout(()=>e.hidden=true,2600)}
+function splashing(dt){for(let i=splash.length;i--;){const b=splash[i],p=b.m.position;b.t+=dt;
+  if(b.t<.65){b.vy-=18*dt;p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;if(p.y<b.y0+.15){p.y=b.y0+.15;b.vy=Math.abs(b.vy)*.4}}
+  else{_a.copy(mole.position);_a.y+=1.2;p.lerp(_a,1-Math.exp(-dt*(4+(b.t-.65)*22)));if(p.distanceTo(_a)<.5||b.t>2||G.place==='valley'){S.remove(b.m);splash.splice(i,1);snd.tone(1100+Math.random()*500,.08,'triangle',.18,1900);continue}}
+  b.m.rotation.x+=dt*9;b.m.rotation.z+=dt*6}}
 function tumble(t){const m=new T.Mesh(t.m.geometry,goldT);m.castShadow=true;for(const q of[-.34,.34]){const r=mesh(new T.ConeGeometry(.3,1.1,12),goldT,m,q,-t.h/2-.42,0);r.rotation.set(Math.PI,0,-q*.4)}
   m.position.set(t.x,H(t.x,t.z)-.4+t.h/2,t.z);S.add(m);tumbles.push({m,h:t.h,vx:-t.x*.45,vy:10,vz:-t.z*.3+1.2,t:0,w:rnd(3,5)})}
 function tumbling(dt){for(let i=tumbles.length;i--;){const b=tumbles[i],p=b.m.position;b.t+=dt;b.vy-=19*dt;p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;const f=H(p.x,p.z)+.85;
   if(p.y<f){p.y=f;if(b.vy<-3){snd.tone(160,.2,'sine',.35,80);burst(p.x,f-.5,p.z,0xffd052,6)}b.vy=Math.abs(b.vy)*.45;b.vx*=.6;b.vz*=.6;b.w*=.55}
   b.m.rotation.x+=b.w*dt;b.m.rotation.z+=b.w*.7*dt;if(b.t>2)b.m.scale.setScalar(Math.max(.01,1-(b.t-2)/.5));if(b.t>2.5||G.place!=='mouth'){S.remove(b.m);tumbles.splice(i,1)}}}
 function finish(j){
-  j.done=true;bank(j);G.swing=null;const y=ground(j.x,j.z)+1;
+  j.done=true;bank(j);G.swing=null;const y=ground(j.x,j.z)+1;if(j.k==='pull'||j.k==='drill'||j.k==='floss')royal(j.k==='pull'?j.t.x*.9:j.t.x*.93,y+1.4,j.k==='pull'?j.t.z*.9:j.t.z*.93);
   if(j.k==='dig'){j.g.visible=false;burst(j.x,y,j.z,0xfff0b8,16);snd.tone(160,.25,'sine',.5,600);gain(j.v,j.x,y,j.z)}
   else if(j.k==='pull'){j.t.gone=true;j.g.visible=false;tumble(j.t);G.bag.push(4);say('A whole gold tooth! +$'+pay(4),2.2);snd.tone(880,.3,'triangle',.4,1500);
     G.noise=Math.max(G.noise,93-G.base);G.shake=1;G.wince=1.4;setTimeout(()=>{snd.tone(130,1.1,'sawtooth',.5,70);if(G.place==='mouth')say('OWWW… He almost woke. Hush!',2.6)},900)}
@@ -1223,7 +1233,7 @@ function step(dt){
   if(G.place==='valley'&&(G.mode==='play'||G.mode==='wait'))valley(dt);else if(G.mode==='dead'){}else if(G.mode==='play')G.place==='climb'?climb(dt):G.place==='ear'?ear(dt):G.place==='belly'?stomach(dt):play(dt);
   else if(G.mode==='wriggle')wriggling(dt);else if(G.mode==='sink'){G.fly+=dt;if(G.fly>1.1)land()}
   if(save.hp<=0&&G.mode==='play'&&!G.cut)die();
-  G.shake=Math.max(0,G.shake-dt);G.wince=Math.max(0,(G.wince||0)-dt);if(G.mode==='closing')closing(dt);else{const j=$('jaws'),w=G.wake&&G.mode!=='dead';j.style.visibility=w?'visible':'hidden';if(w){j.style.opacity=1;j.style.transform=`translateY(${-86.7*(1-Math.min(1,G.wake/G.wakeMax))}%)`}}tumbling(dt);
+  G.shake=Math.max(0,G.shake-dt);G.wince=Math.max(0,(G.wince||0)-dt);if(G.mode==='closing')closing(dt);else{const j=$('jaws'),w=G.wake&&G.mode!=='dead';j.style.visibility=w?'visible':'hidden';if(w){j.style.opacity=1;j.style.transform=`translateY(${-86.7*(1-Math.min(1,G.wake/G.wakeMax))}%)`}}tumbling(dt);splashing(dt);
   for(let i=bits.length;i--;){const b=bits[i];b.t-=dt;b.vy-=16*dt;b.m.position.x+=b.vx*dt;b.m.position.y+=b.vy*dt;b.m.position.z+=b.vz*dt;b.m.rotation.x+=dt*(b.spin?4:9);b.m.rotation.y+=dt*6;if(b.t<=0){S.remove(b.m);bits.splice(i,1)}}
 }
 function valley(dt){
@@ -1527,6 +1537,18 @@ const chair=new T.Group();chair.position.set(START.x,DK,START.z);valleyG.add(cha
  const st=mesh(new T.CylinderGeometry(.04,.04,1.6,6),0xfff3dc,tb,.14,3.2,0);st.rotation.z=-.25;
  const um=mesh(new T.ConeGeometry(.6,.34,8),mat(0xff5aa0,{emissive:0xff5aa0,emissiveIntensity:.3,flatShading:true,side:T.DoubleSide}),tb,-.3,3.65,.05);um.rotation.z=.35;const us=mesh(new T.CylinderGeometry(.03,.03,1.2,5),wood,tb,-.18,3.2,.05);us.rotation.z=.25;
  const pa=new T.Group();pa.position.set(.5,3.05,.12);pa.rotation.z=-.5;tb.add(pa);mesh(new T.TorusGeometry(.27,.13,8,18),mat(0xffd83a,{emissive:0xffb800,emissiveIntensity:.3}),pa);const rind=mesh(new T.TorusGeometry(.4,.05,6,22),0xb8862a,pa)}
+const deco=(()=>{const gold=new T.MeshStandardMaterial({color:0xffcf50,metalness:.8,roughness:.25,emissive:0x6a4200,emissiveIntensity:.5}),red=mat(0xc8264a,{roughness:.8,emissive:0x4a0a1a,emissiveIntensity:.6,side:T.DoubleSide}),wood=mat(0x9a6a40),cream=mat(0xfff3dc,{emissive:0x665a40,emissiveIntensity:.3,side:T.DoubleSide});
+  const G_=()=>{const g=new T.Group();chair.add(g);g.visible=false;return g},box=(g,w,h,d,m,x,y,z,rx=0)=>{const o=mesh(new T.BoxGeometry(w,h,d),m,g,x,y,z);o.rotation.x=rx;return o};
+  const sign=text=>{const c=document.createElement('canvas');c.width=256;c.height=96;const q=c.getContext('2d');q.fillStyle='#fff3dc';q.fillRect(0,0,256,96);q.strokeStyle='#7a4a24';q.lineWidth=10;q.strokeRect(5,5,246,86);q.fillStyle='#3a2416';q.textAlign='center';q.textBaseline='middle';q.font='900 '+(text.length>5?40:56)+'px system-ui';q.fillText(text,128,52);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+    const g=G_();g.position.set(3,0,3.1);g.rotation.y=-.15;box(g,.16,2.6,.16,wood,0,1,0);const b=mesh(new T.BoxGeometry(2,.75,.1),new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.3}),g,0,2.45,.06);return g};
+  const stool=G_();box(stool,1.8,.35,1.1,red,0,.55,4);for(const x of[-.75,.75])for(const z of[3.6,4.4])box(stool,.14,.55,.14,gold,x,.2,z);
+  const sol=G_();sol.position.set(-2.9,0,-2.2);mesh(new T.CylinderGeometry(.09,.09,6,8),wood,sol,0,2.9,0);mesh(new T.ConeGeometry(2.3,1.1,16,1,true),red,sol,0,6.2,0);ball(.2,gold,sol,0,6.85,0);for(let i=0;i<16;i++){const a=i/16*6.2832;ball(.13,gold,sol,Math.sin(a)*2.25,5.55,Math.cos(a)*2.25)}
+  const cush=G_();box(cush,2.5,.42,1.9,red,0,1.42,.1);for(const x of[-1.2,1.2])for(const z of[-.8,1])ball(.14,gold,cush,x,1.5,z);
+  const arms=G_();for(const x of[-1.75,1.75]){box(arms,.42,.16,2.75,gold,x,2.22,-.1);ball(.3,gold,arms,x,2.25,1.35)}
+  const can=G_();for(const[x,z]of[[-2.2,-2.2],[2.2,-2.2],[-2.2,2.4],[2.2,2.4]]){mesh(new T.CylinderGeometry(.1,.1,6.2,8),gold,can,x,3,z);ball(.24,gold,can,x,6.2,z)}box(can,4.8,.2,5,red,0,6,.1);mesh(new T.ConeGeometry(3.4,1.3,4),red,can,0,6.75,.1).rotation.y=Math.PI/4;ball(.35,gold,can,0,7.6,.1);for(let i=0;i<9;i++)ball(.2,cream,can,-2.2+i*.55,5.78,2.6);
+  return{mine:sign('MINE'),still:sign('STILL MINE'),stool,sol,cush,arms,can}})();
+const BEACON=18500;
+function decorate(){const v=save.hoard||0,k=v/BEACON;deco.mine.visible=v>0&&k<1;deco.still.visible=k>=1;deco.stool.visible=k>=.1;deco.cush.visible=k>=.25;deco.arms.visible=k>=.5;deco.sol.visible=k>=.6&&k<.75;deco.can.visible=k>=.75}
 function lounging(c,mv){chair.visible=true;if(!G.lounge&&G.mode!=='menu')return;mole.position.set(START.x,chair.position.y+1.25+(mv?Math.sin(c*1.6)*.04:0),START.z-.25);mole.rotation.set(-.3,0,0)}
 // ---------- the cat machine and the cactus ----------
 const TEACOST=650,deep=()=>!!(save.deep&&save.deep.n===save.night&&save.deep.i.includes(G.gi));
@@ -1626,7 +1648,7 @@ function goldPile(){if(_gold)return _gold;const N=512,col=document.createElement
   const map=new T.CanvasTexture(col),nm=new T.CanvasTexture(nc);map.colorSpace=T.SRGBColorSpace;for(const t of[map,nm]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4}
   return _gold=new T.MeshStandardMaterial({map,normalMap:nm,normalScale:new T.Vector2(1.3,1.3),metalness:.8,roughness:.3,envMap:goldEnv(),envMapIntensity:.85,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.04,side:T.DoubleSide})}
 const _q2=new T.Quaternion();
-function buildHoard(){for(const o of[...hoard.children]){hoard.remove(o);o.traverse(q=>{q.geometry&&!q.userData.keep&&q.geometry.dispose()})}
+function buildHoard(){decorate();for(const o of[...hoard.children]){hoard.remove(o);o.traverse(q=>{q.geometry&&!q.userData.keep&&q.geometry.dispose()})}
   const h=hoardH(),y0=DK;hoard.position.set(START.x,y0,START.z);chair.position.y=y0+h;if(!h)return;
   const R=hoardR(h),at=d=>d<4.3?h:d<R?h*(R-d)/(R-4.3):(R-d)*3,run=(R-4.3)/h,v=save.hoard;let drop=1.5;
   for(let k=0;k<14;k++){const X=R+drop/3;let lo=y0;for(let i=0;i<48;i++)for(let j=1;j<=8;j++){const a=i/48*6.2832;lo=Math.min(lo,terr(START.x+Math.cos(a)*X*j/8,START.z+Math.sin(a)*X*j/8))}drop=Math.min(40,Math.max(1.5,y0-lo+2))}
